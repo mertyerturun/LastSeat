@@ -62,41 +62,7 @@ export function FilmStrip({ index, change, disabled }: Selector & { index: numbe
 // Only the active, visible poster draws frames.
 export function Weather({ film, running }: { film: Film; running: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const object = useRef<HTMLCanvasElement>(null);
-  const view = useRef<ReturnType<typeof import('@/lib/vehicles').vehicle> | null>(null);
   const rain = film.id === 'nightshift';
-  useEffect(() => {
-    const canvas = object.current!,
-      stage = canvas.parentElement!;
-    let alive = true;
-    const plate = new Image();
-    plate.src = '/' + film.id + '-plate.webp';
-    const restore = () => {
-      stage.style.backgroundImage = 'url(' + film.art + ')';
-      canvas.style.visibility = 'hidden';
-    };
-    canvas.addEventListener('webglcontextlost', restore);
-    const observer = new ResizeObserver(() => view.current?.render(0, 0, 0));
-    Promise.all([import('@/lib/vehicles'), plate.decode()])
-      .then(([{ vehicle }]) => {
-        if (!alive) return;
-        view.current = vehicle(canvas, rain);
-        view.current.render(0, 0, 0);
-        stage.style.backgroundImage = 'url(' + plate.src + ')';
-        canvas.style.visibility = 'visible';
-        observer.observe(canvas);
-      })
-      .catch(() => {
-        if (alive) restore();
-      });
-    return () => {
-      alive = false;
-      observer.disconnect();
-      canvas.removeEventListener('webglcontextlost', restore);
-      view.current?.dispose();
-      view.current = null;
-    };
-  }, [film, rain]);
   useEffect(() => {
     const canvas = ref.current!,
       ctx = canvas.getContext('2d');
@@ -163,12 +129,6 @@ export function Weather({ film, running }: { film: Film; running: boolean }) {
       stage.style.transform = 'translate3d(' + -dx * 1.8 + '%,' + -dy * 2.4 + '%,0) scale(1.055)';
       rays.style.rotate = dx * (rain ? 2 : 13) + 'deg';
       const time = ms / 1000;
-      const box = object.current!;
-      const orbit = Math.max(
-        -1,
-        Math.min(1, ((px * w - box.offsetLeft) / box.offsetWidth) * 2 - 1),
-      );
-      view.current?.render((orbit * 0.74 + dx * 0.26) * strength, dy, time);
       ctx.clearRect(0, 0, w, h);
       const mx = px * w,
         my = py * h;
@@ -269,7 +229,6 @@ export function Weather({ film, running }: { film: Film; running: boolean }) {
       hero.removeEventListener('pointerup', release);
       window.removeEventListener('blur', reset);
       stage.style.transform = '';
-      view.current?.render(0, 0, 0);
       rays.style.rotate = '';
       resize.disconnect();
       ctx.clearRect(0, 0, w, h);
@@ -278,7 +237,6 @@ export function Weather({ film, running }: { film: Film; running: boolean }) {
   return (
     <div className="weather" style={{ backgroundImage: 'url(' + film.art + ')' }}>
       <div className="atmosphere" />
-      <canvas className="vehicle" ref={object} />
       <canvas ref={ref} />
     </div>
   );

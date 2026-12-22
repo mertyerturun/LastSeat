@@ -25,8 +25,6 @@ The stack binds to loopback. Grafana permits local viewers without a login and t
 
 ## Three screenings
 
-Move the pointer horizontally or vertically over Nightshift or Sunward to orbit the [procedural Three.js models](lib/vehicles.ts). On touchscreens, drag across the poster. The car has reflective body panels and a luminous rear light bar. The ship has a segmented balloon, rigging, curved sails and a planked hull. The original posters remain available while the scene loads or when WebGL is unavailable.
-
 Use the arrows on the poster or select a film below it. Each film has a 16-second teaser with a different Web Audio score. Switching films changes the poster, auditorium lighting, projection, inventory and ticket. Pause the poster to stop motion or enable reduced motion in your system settings.
 
 | Film | Screen | Start | Preview |
