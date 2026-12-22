@@ -124,7 +124,7 @@ export function application({
       const tickets = items.map(({ seat, fare }) => {
         const code = randomUUID();
         if (!claim.run(screening, seat, code).changes) throw new RequestError(409, 'seat_taken');
-        club.issue.run(code, owner, 'Box office', issued, null);
+        club.issue(code, owner, 'Box office', issued, null);
         admit.run(code, orderId, fare, fares[fare]);
         return {
           seat,
@@ -159,7 +159,7 @@ export function application({
         mark('Payment failed');
         throw new RequestError(503, 'payment_drill');
       }
-      club.issue.run(ticket, owner, client, Date.now(), race);
+      club.issue(ticket, owner, client, Date.now(), race);
       if (race) club.record.run(race, screening, seat, client, 201);
       db.exec('COMMIT');
       mark('Commit');
@@ -222,7 +222,14 @@ export function application({
         if (req.method === 'GET')
           return reply(200, 'session', { account: club.data(club.member(req)) });
         if (req.method !== 'POST') throw new RequestError(405, 'method_not_allowed');
-        return reply(200, 'account_updated', await club.change(req, res, await payload(req)));
+        const result = await club.change(req, res, await payload(req));
+        if (result.cancelled) fields = result.cancelled;
+        return reply(200, result.cancelled ? 'ticket_cancelled' : 'account_updated', result);
+      }
+      if (path === '/api/verify') {
+        route = path;
+        if (req.method !== 'POST') throw new RequestError(405, 'method_not_allowed');
+        return reply(200, 'ticket_checked', club.verify((await payload(req))?.token));
       }
       if (!['/health', '/api/bookings', '/api/seats'].includes(path))
         throw new RequestError(404, 'not_found');

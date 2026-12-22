@@ -4,7 +4,7 @@ let key = url.searchParams.get('screening');
 if (!key || !/^[a-z0-9-]{1,48}$/.test(key)) {
   key = upcoming('01');
   url.searchParams.set('screening', key);
-  history.replaceState(null, '', url);
+  if (!url.searchParams.has('verify')) history.replaceState(null, '', url);
 }
 export const initialScreening = key;
 export type Inventory = { seats: string[]; taken: string[] };

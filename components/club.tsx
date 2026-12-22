@@ -31,7 +31,7 @@ import {
 import { type ClubState, type Member } from '@/lib/account';
 import { achievements } from '@/lib/achievements';
 import { filmFor } from '@/lib/films';
-import { Pass } from './ticket';
+import { WalletPass } from './ticket';
 
 const avatars = [Orbit, Bot, Cat, Rocket, Ghost, MoonStar];
 const labels = ['Saturn', 'Android', 'Cat', 'Rocket', 'Ghost', 'Moon'];
@@ -261,7 +261,7 @@ function Archive({ member, club }: { member: Member; club: ClubState }) {
     <div className="archive">
       {member.tickets.slice(0, limit).map((t) => (
         <div key={t.code}>
-          <Pass {...t} />
+          <WalletPass ticket={t} club={club} />
           <div className="ticket-caption">
             <span>
               {t.mode} · {date(t.issued)}
@@ -271,7 +271,7 @@ function Archive({ member, club }: { member: Member; club: ClubState }) {
               onClick={() => club.go(null)}
               title={'Revisit screening ' + t.screening}
             >
-              {t.screening.slice(0, 8)}
+              Seat map
               <ArrowUpRight size={14} />
             </a>
           </div>
@@ -362,6 +362,11 @@ function Profile({ club, member: m }: { club: ClubState; member: Member }) {
           My tickets <span>{m.tickets.length}</span>
         </button>
       </div>
+      {archive && club.released && (
+        <p className="release" role="status">
+          {club.released}
+        </p>
+      )}
       {archive ? (
         <Archive member={m} club={club} />
       ) : (

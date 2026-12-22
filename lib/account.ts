@@ -57,11 +57,13 @@ export function useClub() {
   const [page, setPage] = useState(current);
   const [notice, notify] = useState('');
   const [guests, setGuests] = useState(historyList);
+  const [released, setReleased] = useState('');
   const returnTo = useRef(current() ? '' : location.hash);
   const channel = useRef<BroadcastChannel | null>(null);
   const version = useRef(0);
   const writing = useRef(false);
   function go(next: Screen | null) {
+    setReleased('');
     if (!current()) returnTo.current = location.hash;
     history.replaceState(
       null,
@@ -107,7 +109,13 @@ export function useClub() {
     };
     if ('BroadcastChannel' in window) {
       channel.current = new BroadcastChannel('lastseat-accounts');
-      channel.current.onmessage = focus;
+      channel.current.onmessage = (event) => {
+        if (event.data?.removed) {
+          const remaining = historyList().filter((t) => t.code !== event.data.removed);
+          remember(remaining);
+        }
+        focus();
+      };
     }
     window.addEventListener('focus', focus);
     window.addEventListener('hashchange', navigate);
@@ -167,6 +175,65 @@ export function useClub() {
     fail(errors.session_changed);
     void refresh();
   }
-  return { account, ready, pending, guests, error, page, notice, go, submit, store, changed };
+  async function cancel(ticket: Ticket) {
+    if (writing.current) return;
+    writing.current = true;
+    busy(true);
+    version.current++;
+    setReleased('');
+    try {
+      const result = await request({
+        action: 'cancel',
+        code: ticket.code,
+        member: account?.id ?? null,
+      });
+      setAccount(result.account);
+      if (!account) remember(guests.filter((t) => t.code !== ticket.code));
+      setReleased(ticket.seat + ' cancelled. The seat is available again.');
+      notify('');
+      channel.current?.postMessage({ removed: ticket.code });
+      const detail = { screening: ticket.screening, seat: ticket.seat, code: ticket.code };
+      window.dispatchEvent(new CustomEvent('lastseat-release', { detail }));
+      if ('BroadcastChannel' in window) {
+        const bus = new BroadcastChannel('lastseat:' + ticket.screening);
+        bus.postMessage({ released: ticket.code });
+        bus.close();
+      }
+    } catch (e) {
+      const code = e instanceof Error ? e.message : '';
+      if (code === 'ticket_unavailable' && !account)
+        remember(guests.filter((t) => t.code !== ticket.code));
+      if (code === 'session_changed' || code === 'ticket_unavailable') {
+        writing.current = false;
+        void refresh();
+      }
+      setReleased(
+        code === 'show_started'
+          ? 'This screening has already started.'
+          : code === 'ticket_unavailable'
+            ? 'This ticket is no longer available.'
+            : errors[code] || 'Cancellation could not be confirmed. Check your tickets and retry.',
+      );
+    } finally {
+      busy(false);
+      writing.current = false;
+    }
+  }
+  return {
+    account,
+    ready,
+    pending,
+    guests,
+    error,
+    page,
+    notice,
+    go,
+    submit,
+    store,
+    changed,
+    cancel,
+    released,
+    setReleased,
+  };
 }
 export type ClubState = ReturnType<typeof useClub>;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +10,49 @@ import { application } from '../src/server.js';
 import { achievements } from '../lib/achievements.ts';
 
 const credentials = { username: 'Test_User', password: 'example-only-123' };
+const scanToken = (code) => createHash('sha256').update(code).digest('hex').slice(0, 32);
+test('only the owner can cancel an individual admission and resale cannot reactivate a QR', async (t) => {
+  const { book, send, signup } = await open(t);
+  const a = await signup(),
+    b = await signup('other_user');
+  const order = await book(a.cookie, {
+    action: 'checkout',
+    member: a.account.id,
+    items: [
+      { seat: 'D5', fare: 'Standard' },
+      { seat: 'D6', fare: 'Child' },
+    ],
+    extras: { Combo: 1 },
+  });
+  const [first, second] = order.tickets;
+  const token = scanToken(first.code);
+  const verify = () => send({ token }, '', '/api/verify');
+  assert.equal((await verify()).status, 'valid');
+  const cancel = { action: 'cancel', member: a.account.id, code: first.code };
+  assert.equal((await send({ ...cancel, member: b.account.id }, b.cookie)).status, 404);
+  assert.equal((await send({ ...cancel, member: null })).status, 404);
+  assert.equal((await send({ ...cancel, code: token }, a.cookie)).status, 400);
+  const cancelled = await send(cancel, a.cookie);
+  assert.deepEqual(
+    cancelled.account.tickets.map((t) => t.code),
+    [second.code],
+  );
+  assert.equal((await book('', { seat: 'D6' })).status, 409);
+  const replacement = await book('', { seat: 'D5' });
+  assert.equal(replacement.status, 201);
+  assert.equal((await send(cancel, a.cookie)).status, 404);
+  assert.equal((await verify()).status, 'cancelled');
+  assert.equal(
+    (await send({ token: scanToken(replacement.ticket) }, '', '/api/verify')).status,
+    'valid',
+  );
+});
+test('a guest can release a race ticket by its private code', async (t) => {
+  const { book, send } = await open(t);
+  const { ticket } = await book('');
+  assert.equal((await send({ action: 'cancel', member: null, code: ticket })).status, 200);
+  assert.equal((await book('')).status, 201);
+});
 async function open(t, file) {
   const logs = [];
   const server = application({ file, drills: true, output: (line) => logs.push(line) });
@@ -23,7 +66,13 @@ async function open(t, file) {
       ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
     });
     const set = response.headers.get('set-cookie');
-    return { ...(await response.json()), status: response.status, set, cookie: set?.split(';')[0] };
+    const data = await response.json();
+    return {
+      ...data,
+      status: path === '/api/verify' ? data.status : response.status,
+      set,
+      cookie: set?.split(';')[0],
+    };
   }
   return {
     logs,

@@ -209,7 +209,7 @@ export function Booking({
   }, []);
   useEffect(() => {
     const bus = channel.current;
-    if (!bus || busy) return;
+    if (busy) return;
     let active = true;
     async function refresh() {
       const check = version.current;
@@ -238,10 +238,21 @@ export function Booking({
         /* Keep the last confirmed snapshot. The server still validates the next sale. */
       }
     }
-    bus.onmessage = refresh;
+    function release(code: string) {
+      confirm((current) => (current.some((t) => t.code === code) ? [] : current));
+      finish((current) => (current.some((r) => r.ticket === code) ? [] : current));
+      void refresh();
+    }
+    const handle = (event: Event) => {
+      const { screening: key, code } = (event as CustomEvent).detail;
+      if (key === screening) release(code);
+    };
+    window.addEventListener('lastseat-release', handle);
+    if (bus) bus.onmessage = (e) => (e.data?.released ? release(e.data.released) : void refresh());
     return () => {
       active = false;
-      bus.onmessage = null;
+      window.removeEventListener('lastseat-release', handle);
+      if (bus) bus.onmessage = null;
     };
   }, [seat, busy, done, preset, lab, items]);
   async function race() {

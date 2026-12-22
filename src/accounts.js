@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { showInfo } from './boxoffice.js';
 
 const derive = promisify(scrypt);
 const lifetime = 7 * 24 * 60 * 60;
@@ -19,6 +20,8 @@ const bad = (reason) => {
   throw new RequestError(400, reason);
 };
 export function accounts(db, blocked) {
+  // A public scan ID cannot be used to claim or cancel the private receipt.
+  db.function('scan_id', { deterministic: true }, (code) => digest(code).slice(0, 32));
   // Additional tables preserve the original ticket layout and its uniqueness constraint.
   db.exec(`PRAGMA foreign_keys=ON;
  CREATE TABLE IF NOT EXISTS members(
@@ -31,6 +34,12 @@ export function accounts(db, blocked) {
  ticket TEXT PRIMARY KEY REFERENCES tickets(ticket), member TEXT REFERENCES members(id),
  buyer TEXT NOT NULL, issued INTEGER NOT NULL, race TEXT) STRICT;
  CREATE INDEX IF NOT EXISTS passes_by_member ON passes(member,issued);
+ CREATE TABLE IF NOT EXISTS scans(
+ id TEXT PRIMARY KEY,ticket TEXT UNIQUE REFERENCES tickets(ticket) ON DELETE SET NULL
+ ) STRICT;
+ INSERT INTO scans(id,ticket)
+ SELECT scan_id(t.ticket),t.ticket FROM tickets t LEFT JOIN scans s ON s.ticket=t.ticket WHERE s.ticket IS NULL;
+ DROP TRIGGER IF EXISTS scan_on_sale;
  CREATE TABLE IF NOT EXISTS orders(
  id TEXT PRIMARY KEY, extras TEXT NOT NULL,total INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS admissions(
@@ -42,15 +51,21 @@ export function accounts(db, blocked) {
   const profile = db.prepare(
     'SELECT id,username,name,avatar,favorite,joined FROM members WHERE id=?',
   );
-  const collection = db.prepare(`SELECT t.ticket AS code,t.screening,t.seat,p.buyer,p.issued,a.fare,a.price,a.order_id AS orderId,o.extras,o.total,
+  const collection =
+    db.prepare(`SELECT t.ticket AS code,t.screening,t.seat,p.buyer,p.issued,a.fare,a.price,a.order_id AS orderId,o.extras,o.total,
  CASE WHEN p.buyer='B' AND EXISTS (SELECT 1 FROM race_steps r WHERE r.race=p.race AND r.screening=t.screening AND r.seat=t.seat AND r.client='A' AND r.outcome=503) THEN 'Rollback'
  WHEN p.buyer LIKE 'P%' AND (SELECT count(*) FROM race_steps r WHERE r.race=p.race AND r.screening=t.screening AND r.seat=t.seat AND r.client LIKE 'P%' AND r.outcome IN (201,409))=20 THEN 'Rush'
  WHEN a.ticket IS NOT NULL THEN 'Booking'
  WHEN p.buyer='Guest' THEN 'Guest' ELSE 'Duel' END AS mode
  FROM passes p JOIN tickets t ON t.ticket=p.ticket LEFT JOIN admissions a ON a.ticket=p.ticket LEFT JOIN orders o ON o.id=a.order_id WHERE p.member=? ORDER BY p.issued DESC,p.rowid DESC`);
-  const issue = db.prepare(
+  const insertPass = db.prepare(
     'INSERT INTO passes(ticket,member,buyer,issued,race) VALUES (?,?,?,?,?)',
   );
+  const insertScan = db.prepare('INSERT INTO scans(id,ticket) VALUES(scan_id(?),?)');
+  function issue(ticket, owner, buyer, issued, race) {
+    insertPass.run(ticket, owner, buyer, issued, race);
+    insertScan.run(ticket, ticket);
+  }
   const record = db.prepare('INSERT OR IGNORE INTO race_steps VALUES (?,?,?,?,?)');
   const expired = db.prepare('DELETE FROM sessions WHERE expires<=?');
   const revoke = db.prepare('DELETE FROM sessions WHERE digest=?');
@@ -135,10 +150,46 @@ export function accounts(db, blocked) {
   const adopt = db.prepare(`INSERT INTO passes(ticket,member,buyer,issued,race)
  SELECT ticket,?,'Guest',?,NULL FROM tickets WHERE ticket=?
  ON CONFLICT(ticket) DO UPDATE SET member=excluded.member WHERE passes.member IS NULL`);
+  const lookup = db.prepare(
+    'SELECT t.screening,t.seat FROM scans s LEFT JOIN tickets t ON t.ticket=s.ticket WHERE s.id=?',
+  );
+  function verify(token) {
+    if (typeof token !== 'string' || !/^[a-f0-9]{32}$/.test(token)) bad('invalid_scan');
+    const row = lookup.get(token);
+    if (!row) return { status: 'unknown' };
+    if (!row.screening) return { status: 'cancelled' };
+    const show = showInfo(row.screening);
+    return { ...row, status: show && show.start <= Date.now() ? 'expired' : 'valid' };
+  }
+  const owned = db.prepare(
+    'SELECT t.screening,t.seat,p.member FROM tickets t LEFT JOIN passes p ON t.ticket=p.ticket WHERE t.ticket=?',
+  );
+  function cancel(code, id) {
+    if (!validCode(code)) bad('invalid_ticket');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const row = owned.get(code);
+      if (!row || row.member !== id) throw new RequestError(404, 'ticket_unavailable');
+      const show = showInfo(row.screening);
+      if (show && show.start <= Date.now()) throw new RequestError(409, 'show_started');
+      db.prepare('DELETE FROM admissions WHERE ticket=?').run(code);
+      db.prepare('DELETE FROM passes WHERE ticket=?').run(code);
+      db.prepare('DELETE FROM tickets WHERE ticket=?').run(code);
+      db.exec('COMMIT');
+      return { screening: row.screening, seat: row.seat };
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
   async function change(req, res, body) {
     if (!body || typeof body !== 'object') bad('invalid_request');
     if (body.action === 'register' || body.action === 'login') return authenticate(req, res, body);
     const id = member(req);
+    if (body.action === 'cancel') {
+      if (body.member !== id) throw new RequestError(409, 'session_changed');
+      return { cancelled: cancel(body.code, id), account: data(id) };
+    }
     if (body.action === 'logout') {
       rotate(req, res, null);
       return { account: null };
@@ -193,5 +244,5 @@ export function accounts(db, blocked) {
     }
     bad('invalid_action');
   }
-  return { member, data, change, issue, record };
+  return { member, data, change, issue, record, verify };
 }

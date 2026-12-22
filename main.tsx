@@ -3,7 +3,8 @@ import { useState, useRef, useEffect } from 'react';
 import { CircleHelp, Ticket as Stub, X, ArrowUpRight, Activity, Box } from 'lucide-react';
 import { SplineSceneBasic } from '@/components/demo';
 import { Booking } from '@/components/booking';
-import { Pass } from '@/components/ticket';
+import { WalletPass, Verify } from '@/components/ticket';
+import './styles/wallet.css';
 import { initialScreening } from '@/lib/cinema';
 import { films, filmFor, programme } from '@/lib/films';
 import { FilmStrip } from '@/components/films';
@@ -18,6 +19,7 @@ import './styles/club.css';
 
 import './styles/films.css';
 import './styles/boxoffice.css';
+import './styles/glass.css';
 import { Schedule } from '@/components/order';
 import { upcoming } from '@/lib/schedule';
 import { available, showInfo } from './src/boxoffice';
@@ -51,6 +53,7 @@ function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(sessionStorage.getItem('presenter') || '');
   function open(page: 'help' | 'tickets') {
+    club.setReleased('');
     select(page);
     dialog.current?.showModal();
   }
@@ -148,6 +151,11 @@ function App() {
               >
                 Create an account to keep your tickets <ArrowUpRight size={16} />
               </button>
+              {!account && club.released && (
+                <p className="release" role="status">
+                  {club.released}
+                </p>
+              )}
               {tickets.length === 0 ? (
                 <>
                   <p>No tickets yet. Choose a seat and run a race to issue your first ticket.</p>
@@ -159,7 +167,7 @@ function App() {
                 <>
                   <p>The latest 50 tickets issued in this tab. All screenings are fictional.</p>
                   {tickets.map((t) => (
-                    <Pass key={t.code} {...t} />
+                    <WalletPass key={t.code} ticket={t} club={club} />
                   ))}
                 </>
               )}
@@ -213,4 +221,7 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById('root')!).render(<App />);
+const token = new URLSearchParams(location.search).get('verify');
+createRoot(document.getElementById('root')!).render(
+  token !== null ? <Verify token={token} /> : <App />,
+);

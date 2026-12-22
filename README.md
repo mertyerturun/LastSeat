@@ -51,6 +51,14 @@ Try booking D6 on two different screens. Return to the original film and D6 stay
 
 ## Cinema Club
 
+### Ticket checks and cancellations
+
+Open **My tickets** and tap the QR on a pass to enlarge it. **Check ticket status** opens the local verification page. The code encodes a read-only URL. On a loopback installation, use the same computer to open it. A phone resolves 127.0.0.1 to the phone itself.
+
+Before a screening starts, use **Cancel ticket** and confirm the seat. Members need the owning account. Guests need the original private receipt in their tab. Cancelling removes only that admission and releases the seat in the same SQLite transaction. Other tickets remain valid. The old code keeps reporting cancellation even after resale. Achievements are derived from remaining tickets. No real payment or refund is processed.
+
+![Example ticket wallet with QR codes](docs/qr-wallet.png)
+
 [Sign in](http://127.0.0.1:8080/#login) · [Register](http://127.0.0.1:8080/#register) · [Member tickets](docs/wallet.png) · [Mobile profile](docs/profile-mobile.png)
 
 ![The Cinema Club entrance](docs/sign-in.png)
