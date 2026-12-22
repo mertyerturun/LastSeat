@@ -65,9 +65,21 @@ function Receipt({ r }: { r: Result }) {
     </details>
   );
 }
-export function Booking({ save }: { save: (t: Ticket) => void }) {
+export function Booking({
+  save,
+  member,
+  favorite,
+  ready,
+  onChanged,
+}: {
+  save: (t: Ticket) => void;
+  member: string | null;
+  favorite?: string | null;
+  ready: boolean;
+  onChanged: () => void;
+}) {
   const historyKey = 'lastseat:' + screening;
-  const [races, remember] = useState(() => savedRaces(historyKey));
+  const [races, remember] = useState(() => (member ? [] : savedRaces(historyKey)));
   const [mode, change] = useState(0);
   const [copied, copy] = useState(false);
   const channel = useRef<BroadcastChannel | null>(null);
@@ -92,7 +104,7 @@ export function Booking({ save }: { save: (t: Ticket) => void }) {
       const data = await inventory();
       if (version.current !== id) return;
       setStock(data);
-      pick(['D6', ...data.seats].find((s) => !data.taken.includes(s)) || '');
+      pick([favorite || 'D6', 'D6', ...data.seats].find((s) => !data.taken.includes(s)) || '');
       fail(false);
     } catch {
       if (version.current === id) fail(true);
@@ -139,10 +151,15 @@ export function Booking({ save }: { save: (t: Ticket) => void }) {
     version.current++;
     setBusy(true);
     const [list] = await Promise.all([
-      runRace(seat, mode),
+      runRace(seat, mode, member),
       new Promise((res) => setTimeout(res, document.body.classList.contains('paused') ? 0 : 780)),
     ]);
     const hit = list.find((r) => r.status === 201);
+    if (!hit && list.some((r) => r.error === 'session_changed')) {
+      setBusy(false);
+      onChanged();
+      return;
+    }
     if (hit?.ticket) {
       save({ code: hit.ticket, seat, screening, buyer: hit.client });
       channel.current?.postMessage(seat);
@@ -153,7 +170,7 @@ export function Booking({ save }: { save: (t: Ticket) => void }) {
     ].slice(0, 8);
     remember(latest);
     try {
-      sessionStorage.setItem(historyKey, JSON.stringify(latest));
+      if (!member) sessionStorage.setItem(historyKey, JSON.stringify(latest));
     } catch {
       /* in-memory history */
     }
@@ -353,7 +370,7 @@ export function Booking({ save }: { save: (t: Ticket) => void }) {
               <button
                 id="run"
                 className="pill purple"
-                disabled={busy || !open.length}
+                disabled={busy || !open.length || !ready}
                 onClick={() => (done ? pick(recommend(open, 1)) : race())}
               >
                 {busy ? (

@@ -1,0 +1,144 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { application } from '../src/server.js';
+import { achievements } from '../lib/achievements.ts';
+
+const credentials = { username: 'Test_User', password: 'example-only-123' };
+async function open(t, file) {
+  const logs = [];
+  const server = application({ file, drills: true, output: (line) => logs.push(line) });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const close = () => new Promise((resolve) => server.close(resolve));
+  t.after(() => (server.listening ? close() : undefined));
+  async function send(body, cookie = '', path = '/api/account', origin) {
+    const response = await fetch('http://127.0.0.1:' + server.address().port + path, {
+      headers: { cookie, 'Content-Type': 'application/json', ...(origin ? { origin } : {}) },
+      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+    });
+    const set = response.headers.get('set-cookie');
+    return { ...(await response.json()), status: response.status, set, cookie: set?.split(';')[0] };
+  }
+  return {
+    logs,
+    send,
+    close,
+    signup: (username = credentials.username) =>
+      send({ action: 'register', ...credentials, username }),
+    book: (cookie, extra) =>
+      send(
+        { screening: 'account-test', client: 'A', seat: 'D6', ...extra },
+        cookie,
+        '/api/bookings',
+      ),
+  };
+}
+test('registration, validation, logout and login never log credentials', async (t) => {
+  const { send, signup, logs } = await open(t);
+  assert.equal((await send({ action: 'register', ...credentials, password: 'short' })).status, 400);
+  assert.equal(
+    (await send({ action: 'register', ...credentials }, '', '/api/account', 'https://example.org'))
+      .status,
+    403,
+  );
+  const { account, cookie, set } = await signup();
+  assert.match(set, /HttpOnly; SameSite=Strict/);
+  assert.equal(account.username, 'test_user');
+  assert.equal((await signup('TEST_USER')).status, 409);
+  assert.equal(
+    (await send({ action: 'login', ...credentials, password: 'a-different-password' })).status,
+    401,
+  );
+  assert.equal((await send({ action: 'logout' }, cookie)).status, 200);
+  assert.equal((await send(null, cookie)).account, null);
+  const login = await send({ action: 'login', ...credentials });
+  assert.equal(login.account.id, account.id);
+  assert.notEqual(login.cookie, cookie);
+  for (const value of [
+    account.id,
+    account.username,
+    credentials.username,
+    credentials.password,
+    cookie.split('=')[1],
+  ])
+    assert.ok(!logs.join('').includes(value));
+});
+test('old schema migrates in place and saves member preferences and passes across restart', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lastseat-club-'));
+  const file = join(dir, 'demo.sqlite');
+  const db = new DatabaseSync(file);
+  db.exec(
+    'CREATE TABLE tickets(screening TEXT NOT NULL,seat TEXT NOT NULL,ticket TEXT UNIQUE NOT NULL,PRIMARY KEY(screening,seat)) STRICT',
+  );
+  const code = randomUUID();
+  db.prepare("INSERT INTO tickets VALUES('old','A1',?)").run(code);
+  db.close();
+  const a = await open(t, file);
+  const { account, cookie } = await a.signup();
+  const member = account.id;
+  const edit = { action: 'edit', member, name: 'Çağrı', favorite: 'B1', avatar: 3 };
+  assert.equal((await a.send({ ...edit, favorite: 'Z4' }, cookie)).status, 400);
+  assert.equal((await a.send({ ...edit, favorite: 'A3' }, cookie)).status, 400);
+  await a.send(edit, cookie);
+  assert.deepEqual(
+    (await a.send({ action: 'import', member, codes: [code, code] }, cookie)).claimed,
+    [code],
+  );
+  assert.equal((await a.book(cookie, { member })).status, 201);
+  await a.close();
+  const b = await open(t, file);
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { account: saved } = await b.send(null, cookie);
+  assert.equal(saved.name, edit.name);
+  assert.equal(saved.avatar, 3);
+  assert.equal(saved.favorite, 'B1');
+  assert.deepEqual(
+    saved.tickets.map((x) => x.seat),
+    ['D6', 'A1'],
+  );
+  assert.equal((await b.book('', { screening: 'old', seat: 'A1' })).status, 409);
+});
+test('guest tickets can be transferred once and stale sessions cannot book for a different account', async (t) => {
+  const { book, send, signup } = await open(t);
+  const guest = await book('', { member: null });
+  const a = await signup(),
+    b = await signup('second_user');
+  const claim = { action: 'import', member: a.account.id, codes: [guest.ticket] };
+  assert.equal((await send(claim, '')).status, 401);
+  assert.equal((await send(claim, b.cookie)).status, 409);
+  assert.deepEqual((await send(claim, a.cookie)).claimed, claim.codes);
+  assert.deepEqual((await send({ ...claim, member: b.account.id }, b.cookie)).claimed, []);
+  assert.equal(
+    (await book(b.cookie, { seat: 'A1', member: a.account.id })).error,
+    'session_changed',
+  );
+  assert.equal((await book('', { seat: 'A1', member: a.account.id })).error, 'session_changed');
+  assert.equal((await send(null, b.cookie)).account.tickets.length, 0);
+  assert.equal((await send(null, a.cookie)).account.tickets.length, 1);
+});
+test('only committed tickets and completed race outcomes unlock achievements', async (t) => {
+  const { book, send, signup } = await open(t);
+  const { cookie } = await signup();
+  const read = async () => (await send(null, cookie)).account.tickets;
+  const rollback = randomUUID();
+  assert.equal((await book(cookie, { race: rollback, simulateFailure: true })).status, 503);
+  assert.equal((await read()).length, 0);
+  await book(cookie, { race: rollback, client: 'B' });
+  const race = randomUUID();
+  const rush = (i) => book(cookie, { seat: 'A1', race, client: 'P' + String(i).padStart(2, '0') });
+  await rush(1);
+  assert.equal(achievements(await read())[1].win, undefined);
+  await Promise.all(Array.from({ length: 19 }, (_, i) => rush(i + 2)));
+  const unlocked = () =>
+    read().then((tickets) => achievements(tickets).filter((a) => a.win).length);
+  assert.equal(await unlocked(), 4);
+  for (let i = 0; i < 8; i++) await book(cookie, { screening: 'show-' + i });
+  assert.equal(await unlocked(), 5);
+  assert.equal((await read()).length, 10);
+});

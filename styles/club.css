@@ -1,0 +1,998 @@
+/* Cinema Club */
+.member-button,
+.save-guest,
+.club-link,
+.club-primary,
+.guest-link,
+.club-field,
+.profile-tools,
+.badge-head,
+.identity,
+.micro,
+.member-stats,
+.transfer,
+.transfer button,
+.collection-tabs,
+.collection-tabs button,
+.award,
+.earned,
+.award-pop,
+.edit-pill,
+.ticket-caption,
+.ticket-caption a,
+.empty-archive a,
+.club-brand,
+.art-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.member-button {
+  border-radius: 99px;
+  color: #181027;
+  background: #d1b9ff;
+  padding: 12px 19px;
+  margin-left: -16px;
+  line-height: 20px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.member-button.signed {
+  padding: 5px 16px 5px 5px;
+  gap: 10px;
+}
+.member-name {
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-tools .member-button:hover {
+  color: #181027;
+  background: #e4d6ff;
+  transform: translateY(-2px);
+}
+.save-guest {
+  font-size: 13px;
+  margin-bottom: 20px;
+  color: #ceafff;
+}
+body:has(.club[open]) {
+  overflow: hidden;
+}
+dialog.club {
+  width: min(930px, 95vw);
+  max-height: 94dvh;
+  max-width: none;
+  background: #100f19;
+  border: 1px solid #ffffff30;
+  box-shadow: 0 25px 110px #010008ad;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #50435f transparent;
+}
+dialog.club[open] {
+  animation: club-in 0.36s ease-out;
+}
+@keyframes club-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+.club::backdrop {
+  background: #060611c9;
+  backdrop-filter: blur(14px);
+}
+.club-inner {
+  position: relative;
+}
+.club-close {
+  position: absolute;
+  right: 19px;
+  top: 18px;
+  width: 32px;
+  height: 32px;
+  z-index: 3;
+  color: #e3dcef;
+}
+.club h2 {
+  font: 700 34px/1.12 var(--display);
+  letter-spacing: -1.6px;
+  margin: 26px 0 9px;
+}
+.club p {
+  margin: 0;
+  color: #b0aabf;
+  line-height: 1.6;
+  font-size: 14px;
+}
+.club p[role='alert'] {
+  color: #ffb5bf;
+  margin: 13px 0 0;
+  font-size: 13px;
+}
+.club form {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+.club button:disabled {
+  opacity: 0.65;
+}
+.access {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  background: radial-gradient(ellipse at 70% 0, #211b322e, transparent 72%);
+}
+.club-art,
+.membership {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.club-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 34px 32px;
+  border-right: 1px solid #fff1;
+}
+.galaxy {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, #08071763, transparent 45%, #0a071588 72%, #090714 100%),
+    url(/horizon.webp) center bottom/auto 84% no-repeat,
+    linear-gradient(#090914, #151124 26%, #372361);
+}
+.galaxy:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 58% 42%, #be8fff6e, transparent 55%),
+    linear-gradient(#0c0c19 0%, #0c0b1a 16%, transparent 40%);
+}
+.orb {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  width: 47%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  rotate: -21deg;
+  animation: club-drift 7s ease-in-out infinite alternate;
+}
+@keyframes club-drift {
+  to {
+    transform: translateY(9px) rotate(3deg);
+  }
+}
+.sphere,
+.orbit,
+.orb b {
+  position: absolute;
+  border-radius: 50%;
+}
+.sphere {
+  inset: 0;
+  background:
+    radial-gradient(circle at 24% 85%, #100d22 10%, #211440eb 40%, transparent 78%),
+    repeating-linear-gradient(178deg, #28124e15, #fff1 2%, transparent 4%),
+    linear-gradient(22deg, #09152a 7%, #8757cb 47%, #b795ff 67%, #ffdfdb);
+  box-shadow:
+    inset -4px 4px 12px #ffe9e2b8,
+    inset -2px 1px 2px #fff,
+    0 0 45px #b495ff80;
+}
+.orbit {
+  width: 198%;
+  height: 39%;
+  left: -49%;
+  top: 30.5%;
+  background: radial-gradient(
+    ellipse closest-side,
+    transparent 58%,
+    #c8a3fd75 59%,
+    transparent 61%,
+    #ede2ff90 62%,
+    #ffc8d7ce 68%,
+    #b09cffe0 75%,
+    transparent 76%,
+    #cabafa 79%,
+    #ffffffe6 82%,
+    transparent 84%,
+    #c3a2ffd6 86%,
+    transparent 91%,
+    #ffedfda8 92%,
+    transparent 93%,
+    #e3c9ff80 98%,
+    transparent
+  );
+  filter: drop-shadow(0 1px 5px #e7caff);
+}
+.near {
+  clip-path: inset(50% 0 0);
+  filter: drop-shadow(0 2px 6px #d7abff99);
+}
+.orb b {
+  background: white;
+  width: 5px;
+  height: 5px;
+  left: 5%;
+  top: 58%;
+  box-shadow:
+    0 0 7px 4px #ffeda9,
+    0 0 24px 10px #ff8587,
+    0 0 50px 20px #cf63ff;
+}
+.club-brand {
+  font: 700 23px var(--display);
+  letter-spacing: -1.2px;
+}
+.club-brand img {
+  width: 30px;
+  rotate: -11deg;
+}
+.micro,
+.art-strip {
+  font: 700 11px var(--display);
+  letter-spacing: 2px;
+  color: #eadbff;
+}
+.art-type strong {
+  display: block;
+  font:
+    400 clamp(48px, 6.2vw, 78px) / 1.15 Anton,
+    sans-serif;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  background: linear-gradient(#fff 15%, #d2b7fa 90%);
+  background-clip: text;
+  color: transparent;
+  margin: 11px 0 24px;
+}
+.art-strip {
+  justify-content: space-between;
+  border-top: 1px dashed #e9d5ff66;
+  padding-top: 20px;
+  color: #cdbde1;
+  font-size: 10px;
+}
+.art-strip i,
+.stripe {
+  height: 27px;
+  width: 118px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f7f1ff 0 2px,
+    transparent 2px 4px,
+    #f7f1ff 4px 5px,
+    transparent 5px 9px,
+    #f7f1ff 9px 13px,
+    transparent 13px 15px,
+    #f7f1ff 15px 16px,
+    transparent 16px 19px
+  );
+  opacity: 0.78;
+}
+.credentials {
+  min-width: 0;
+  padding: 62px clamp(35px, 5vw, 65px) 38px;
+}
+.club-switch {
+  display: flex;
+  position: relative;
+  border-radius: 13px;
+  border: 1px solid #ffffff17;
+  background: #07070e;
+  padding: 4px;
+}
+.club-switch:before {
+  content: '';
+  border-radius: 9px;
+  background: #302843;
+  box-shadow: inset 0 1px 0 #ffffff21;
+  position: absolute;
+  inset: 4px 50% 4px 4px;
+  transition: transform 0.22s;
+}
+.club-switch.is-new:before {
+  transform: translateX(100%);
+}
+.club-switch button {
+  flex: 1;
+  position: relative;
+  padding: 10px;
+  color: #aaa5ba;
+  font-weight: 750;
+  font-size: 13px;
+}
+.club-switch button[aria-pressed='true'] {
+  color: #ebdcff;
+}
+.club label,
+.club legend {
+  display: block;
+  margin: 19px 0 8px;
+  color: #ede9f5;
+  font-weight: 700;
+}
+.club-field {
+  border: 1px solid #373349;
+  border-radius: 12px;
+  background: #0a0911;
+  height: 48px;
+  padding: 0 14px;
+  gap: 12px;
+  color: #a8a0bc;
+}
+.club-field:focus-within {
+  border-color: #c6a5ff;
+  box-shadow: 0 0 0 3px #b98afa1f;
+}
+.club-field input,
+.club-field select {
+  min-width: 0;
+  background: #0a0911;
+  color: #fff;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  flex: 1;
+  font-size: 14px;
+  padding: 0;
+  height: 100%;
+}
+.club-field input::placeholder {
+  color: #878198;
+}
+.club-field button {
+  color: inherit;
+  padding: 5px;
+}
+.club .club-primary {
+  font-weight: 850;
+  font-size: 15px;
+  justify-content: center;
+  margin-top: 24px;
+  border-radius: 13px;
+  width: 100%;
+  color: #190f28;
+  min-height: 48px;
+  background: linear-gradient(105deg, #e2d2ff, #bb95ff);
+  box-shadow: 0 6px 26px #b088ff19;
+}
+.club-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 28px #b088ff42;
+}
+.guest-link,
+.club-link {
+  font-size: 13px;
+  font-weight: 700;
+  color: #c0b9d0;
+}
+.guest-link {
+  margin: 22px auto 0;
+}
+.guest-link:hover,
+.club-link:hover,
+.ticket-caption a:hover {
+  color: white;
+}
+
+/* Member pass */
+.tone-0 {
+  --tint: #d4b5ff;
+  --shade: #6543b8;
+}
+.tone-1 {
+  --tint: #ffbd91;
+  --shade: #bc4129;
+}
+.tone-2 {
+  --tint: #ffe290;
+  --shade: #b47224;
+}
+.tone-3 {
+  --tint: #98eaff;
+  --shade: #25749a;
+}
+.tone-4 {
+  --tint: #8efbd2;
+  --shade: #1b8973;
+}
+.tone-5 {
+  --tint: #ffb9e5;
+  --shade: #ab488c;
+}
+.portrait {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--tint) 8%, var(--shade) 96%);
+  box-shadow:
+    inset 1px 1px 2px #fff9,
+    0 0 0 1px #27193855;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.portrait svg {
+  width: 57%;
+  height: 57%;
+  color: #191025;
+}
+dialog.profile {
+  width: min(718px, 95vw);
+}
+.profile-box {
+  padding: 22px 32px 24px;
+}
+.profile-tools,
+.badge-head,
+.transfer,
+.ticket-caption {
+  justify-content: space-between;
+}
+.profile-tools {
+  padding-right: 42px;
+  margin-bottom: 18px;
+}
+.profile-tools h2 {
+  font-size: 24px;
+  letter-spacing: -1px;
+  margin: 0;
+}
+.membership {
+  border-radius: 19px;
+  background: #211437;
+  border: 1px solid #ffffff38;
+  padding: 20px 24px;
+  box-shadow: 0 12px 35px #04030a55;
+}
+.membership .galaxy {
+  background-size: cover, cover, cover;
+  background-position:
+    center,
+    center 58%,
+    center;
+}
+.membership .galaxy:before {
+  background:
+    linear-gradient(100deg, #100c23 5%, #18112be0 34%, transparent 70%),
+    linear-gradient(0deg, #100c23ab, transparent 52%),
+    radial-gradient(ellipse at top right, var(--shade), transparent 68%);
+}
+.membership .orb {
+  width: 25%;
+  left: 76%;
+  top: 45%;
+}
+.membership:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 30%,
+    #f4eeff21 40%,
+    #e6c3ff0d 50%,
+    transparent 60%
+  );
+  transform: translateX(-120%);
+  animation: holo 9s infinite;
+  pointer-events: none;
+}
+@keyframes holo {
+  35%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+.micro img {
+  width: 22px;
+  rotate: -11deg;
+}
+.edit-pill {
+  font-size: 12px;
+  padding: 7px 12px;
+  border: 1px solid #ffffff5c;
+  background: #1a102784;
+  backdrop-filter: blur(12px);
+  border-radius: 22px;
+  font-weight: 700;
+}
+.edit-pill:hover {
+  background: #302346;
+}
+.identity {
+  gap: 15px;
+  margin: 19px 0 24px;
+}
+.identity .portrait {
+  width: 58px;
+  height: 58px;
+  box-shadow:
+    0 0 0 3px #170f27,
+    0 0 0 4px var(--tint);
+}
+.identity > div {
+  min-width: 0;
+  max-width: 63%;
+  text-shadow: 0 2px 5px #130729;
+}
+.identity h3 {
+  font: 700 28px/1.1 var(--display);
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+.identity div span {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: #e2d4fa;
+}
+.member-stats {
+  gap: 8%;
+  font-size: 11px;
+  color: #ded1f1;
+}
+.member-stats b {
+  display: block;
+  font-size: 14px;
+  color: white;
+  margin-top: 3px;
+}
+.stripe {
+  margin-left: auto;
+}
+.transfer {
+  font-size: 13px;
+  background: #2b203e;
+  padding: 12px 16px;
+  margin-top: 15px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.transfer button {
+  font-weight: 800;
+  color: #d8bcff;
+}
+.collection-tabs {
+  border-bottom: 1px solid var(--border);
+  gap: 28px;
+  margin: 8px 0;
+}
+.collection-tabs button {
+  font-size: 14px;
+  font-weight: 750;
+  position: relative;
+  padding: 16px 0;
+  color: #b1acbf;
+}
+.collection-tabs span {
+  font: 700 12px var(--display);
+  background: #ffffff11;
+  padding: 3px 7px;
+  border-radius: 12px;
+}
+.collection-tabs [aria-pressed='true'] {
+  color: #d8bfff;
+}
+.collection-tabs [aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  width: 100%;
+  height: 2px;
+  background: var(--primary);
+  box-shadow: 0 -2px 14px #b189ff75;
+}
+.award {
+  padding: 11px 5px;
+  gap: 15px;
+  font-size: 12px;
+  color: #aaa4bc;
+}
+.award + .award {
+  border-top: 1px solid #ffffff0e;
+}
+.award h3 {
+  font: 700 16px var(--display);
+  letter-spacing: -0.3px;
+  color: #f3efff;
+  margin: 0 0 2px;
+}
+.medal {
+  flex: none;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 0 0 3px #171521,
+    inset 0 0 0 4px #ffffff16;
+  background: #272332;
+  border: 1px solid #494458;
+}
+.unlocked .medal {
+  color: #1f1323;
+  border-color: var(--tint);
+  background: linear-gradient(150deg, #fff, var(--tint) 40%, var(--shade));
+  box-shadow:
+    inset 0 0 0 3px #191224,
+    inset 0 0 0 4px #fff7,
+    0 0 18px color-mix(in srgb, var(--shade) 28%, transparent);
+  animation: club-in 0.45s;
+}
+.award > :last-child {
+  margin-left: auto;
+  flex: none;
+}
+.earned {
+  color: var(--tint);
+  font-weight: 700;
+  font-size: 12px;
+  gap: 4px;
+}
+.xp {
+  text-align: right;
+}
+.xp progress {
+  width: 60px;
+  display: block;
+  height: 5px;
+  accent-color: var(--primary);
+  margin-top: 4px;
+}
+.archive {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+.archive .pass h3 {
+  font-size: 36px;
+}
+.archive .pass-main {
+  padding: 16px;
+}
+.archive .pass-main > div:first-child {
+  letter-spacing: 1px;
+}
+.ticket-caption {
+  font-size: 12px;
+  color: #b7afc7;
+  margin-top: 9px;
+}
+.empty-archive {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 36px 0;
+}
+dialog.editing {
+  width: min(464px, 95vw);
+}
+.edit-box {
+  padding: 30px 34px;
+}
+.portraits {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.portraits .portrait {
+  width: clamp(33px, 10vw, 48px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.portraits button {
+  border-radius: 50%;
+}
+.portraits [aria-pressed='true'] {
+  outline: 2px solid #e6d1ff;
+  outline-offset: 3px;
+}
+.edit-box p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.award-pop {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 10;
+  border-radius: 18px;
+  padding: 14px 20px;
+  gap: 14px;
+  font-weight: 800;
+  font-size: 14px;
+  color: white;
+  text-align: left;
+  border: 1px solid #debcff75;
+  background: linear-gradient(110deg, #3e284f, #191329);
+  box-shadow: 0 10px 40px #080514aa;
+  animation: club-in 0.35s;
+  max-width: 90vw;
+}
+.award-pop svg {
+  color: #ffde90;
+  flex: none;
+}
+.award-pop small {
+  display: block;
+  color: #e0bfff;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+@media (max-width: 1060px) {
+  .nav-tools {
+    gap: 18px;
+  }
+  .member-button {
+    margin: 0;
+  }
+  .member-name {
+    max-width: 74px;
+  }
+  .user {
+    max-width: 12%;
+  }
+}
+@media (max-width: 890px) {
+  .nav-tools button:first-of-type span {
+    display: none;
+  }
+  .user {
+    display: none;
+  }
+}
+@media (max-width: 730px) {
+  .access {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dialog.club.login {
+    width: min(460px, 94vw);
+  }
+  .club-art {
+    height: 154px;
+    padding: 21px;
+    justify-content: flex-end;
+  }
+  .club-art .galaxy {
+    background-size: cover, cover, cover;
+    background-position:
+      center,
+      center 58%,
+      center;
+  }
+  .club-art .orb {
+    width: 27%;
+    left: 74%;
+    top: 46%;
+  }
+  .club-art .galaxy:before {
+    background: linear-gradient(90deg, #100b22, transparent);
+  }
+  .club-brand {
+    position: absolute;
+    top: 20px;
+    font-size: 18px;
+  }
+  .club-brand img {
+    width: 22px;
+  }
+  .art-type strong {
+    font-size: 39px;
+    margin: 6px 0 0;
+  }
+  .art-strip {
+    display: none;
+  }
+  .micro {
+    font-size: 9px;
+    letter-spacing: 1.3px;
+  }
+  .credentials {
+    padding: 21px 26px 24px;
+  }
+  .club h2 {
+    font-size: 26px;
+    margin: 18px 0 6px;
+    letter-spacing: -1px;
+  }
+  .profile-tools h2 {
+    font-size: 21px;
+    margin: 0;
+  }
+  .profile-box {
+    padding: 22px 18px 20px;
+  }
+  .club label,
+  .club legend {
+    margin-top: 15px;
+  }
+  .club p {
+    font-size: 13px;
+  }
+  .club-field input,
+  .club-field select {
+    font-size: 16px;
+  }
+  .member-button {
+    padding: 8px 13px;
+  }
+  .member-button.signed {
+    padding: 3px;
+  }
+  .member-name {
+    display: none;
+  }
+  .membership {
+    padding: 16px;
+  }
+  .stripe {
+    display: none;
+  }
+  .member-stats {
+    gap: 5%;
+    justify-content: space-between;
+  }
+  .identity .portrait {
+    width: 44px;
+    height: 44px;
+  }
+  .identity h3 {
+    font-size: 22px;
+  }
+  .membership .orb {
+    width: 31%;
+    left: 84%;
+    top: 50%;
+  }
+  .identity > div {
+    max-width: 66%;
+  }
+}
+@media (max-width: 620px) {
+  .archive {
+    grid-template-columns: 1fr;
+  }
+  .ticket-link > span,
+  .member-button > svg {
+    display: none;
+  }
+  .nav-tools {
+    gap: 11px;
+  }
+  .ticket-link {
+    padding: 9px;
+  }
+  .collection-tabs {
+    gap: 18px;
+  }
+  .collection-tabs button {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .collection-tabs span {
+    font-size: 11px;
+    padding: 2px 4px;
+  }
+  .collection-tabs button svg {
+    display: none;
+  }
+  .earned {
+    font-size: 0;
+  }
+  .award {
+    gap: 10px;
+    font-size: 11px;
+    padding-inline: 0;
+  }
+  .award h3 {
+    font-size: 15px;
+  }
+  .medal {
+    width: 37px;
+    height: 37px;
+  }
+  .edit-box {
+    padding: 27px 20px;
+  }
+  .member-stats {
+    font-size: 10px;
+  }
+  .member-stats b {
+    font-size: 12px;
+  }
+  .xp progress {
+    width: 34px;
+  }
+  .award-pop {
+    right: 5vw;
+    bottom: 15px;
+  }
+}
+@media (max-width: 380px) {
+  nav.wrap {
+    width: 94%;
+  }
+  nav .logo {
+    font-size: 18px;
+    gap: 6px;
+  }
+  nav .logo img {
+    width: 24px;
+  }
+  .ticket-link b {
+    max-width: 33px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-tools {
+    gap: 7px;
+  }
+  .nav-tools .ticket-link {
+    border: 0;
+    background: none;
+    padding: 4px;
+    gap: 3px;
+  }
+  .member-button {
+    padding: 8px 10px;
+  }
+  .profile-box {
+    padding-inline: 12px;
+  }
+  .collection-tabs {
+    gap: 11px;
+  }
+  .edit-pill {
+    padding: 6px 9px;
+  }
+  .club-art {
+    height: 128px;
+  }
+  .art-type strong {
+    font-size: 33px;
+  }
+  .credentials {
+    padding: 18px;
+  }
+  .club-close {
+    right: 12px;
+  }
+  .identity > div {
+    max-width: 75%;
+  }
+  .membership {
+    padding: 13px;
+  }
+}
+.award .xp progress {
+  appearance: none;
+  background: #393245;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.xp progress::-webkit-progress-bar {
+  background: #393245;
+}
+.xp progress::-webkit-progress-value {
+  background: #d2acff;
+}
+.xp progress::-moz-progress-bar {
+  background: #d2acff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .club *,
+  .club[open],
+  .award-pop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -4,30 +4,26 @@ import { CircleHelp, Ticket as Stub, X, ArrowUpRight, Activity, Box } from 'luci
 import { SplineSceneBasic } from '@/components/demo';
 import { Booking } from '@/components/booking';
 import { Pass } from '@/components/ticket';
-import { historyList, screening, type Ticket } from '@/lib/cinema';
+import { screening } from '@/lib/cinema';
+import { useClub } from '@/lib/account';
+import { Club, MemberButton } from '@/components/club';
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource/anton/latin-400.css';
 import './styles/globals.css';
 import './styles/experience.css';
+import './styles/club.css';
 
 function App() {
-  const [tickets, save] = useState<Ticket[]>(historyList);
+  const club = useClub();
+  const { account, guests: tickets } = club;
+  const count = account?.tickets.length ?? tickets.length;
   const [panel, select] = useState<'help' | 'tickets'>('help');
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(sessionStorage.getItem('presenter') || '');
   function open(page: 'help' | 'tickets') {
     select(page);
     dialog.current?.showModal();
-  }
-  function store(t: Ticket) {
-    const next = [t, ...tickets].slice(0, 50);
-    save(next);
-    try {
-      sessionStorage.setItem('tickets', JSON.stringify(next));
-    } catch {
-      /* keep in memory */
-    }
   }
   return (
     <>
@@ -51,16 +47,29 @@ function App() {
               <CircleHelp size={18} />
               <span>How it works</span>
             </button>
-            <button className="ticket-link" onClick={() => open('tickets')}>
+            <button
+              aria-label={'My tickets' + (count ? ' · ' + count : '')}
+              className="ticket-link"
+              onClick={() => (account ? club.go('tickets') : open('tickets'))}
+            >
               <Stub size={18} />
-              My tickets{tickets.length > 0 && <b>{tickets.length}</b>}
+              <span>My tickets</span>
+              {count > 0 && <b>{count}</b>}
             </button>
+            <MemberButton club={club} />
           </div>
         </nav>
       </header>
       <main id="top">
         <SplineSceneBasic />
-        <Booking save={store} />
+        <Booking
+          key={account?.id || 'guest'}
+          save={club.store}
+          member={account?.id ?? null}
+          favorite={account?.favorite}
+          ready={club.ready}
+          onChanged={club.changed}
+        />
       </main>
       <footer className="wrap flex justify-between gap-2">
         <span>Screening · {screening.slice(0, 8).toUpperCase()}</span>
@@ -91,6 +100,15 @@ function App() {
           </div>
           {panel === 'tickets' ? (
             <>
+              <button
+                className="save-guest"
+                onClick={() => {
+                  dialog.current?.close();
+                  club.go('register');
+                }}
+              >
+                Create an account to keep your tickets <ArrowUpRight size={16} />
+              </button>
               {tickets.length === 0 ? (
                 <>
                   <p>No tickets yet. Choose a seat and run a race to issue your first ticket.</p>
@@ -150,6 +168,7 @@ function App() {
           )}
         </section>
       </dialog>
+      <Club club={club} />
     </>
   );
 }

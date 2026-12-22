@@ -8,6 +8,7 @@ if (!key || !/^[a-z0-9-]{1,48}$/.test(key)) {
 export const screening = key;
 export type Inventory = { seats: string[]; taken: string[] };
 export interface Result {
+  error?: string;
   client: string;
   id: string;
   status: number;
@@ -21,12 +22,18 @@ export async function inventory(): Promise<Inventory> {
   if (!r.ok) throw Error('Inventory unavailable');
   return r.json();
 }
-export async function book(seat: string, client: string, simulateFailure = false): Promise<Result> {
+export async function book(
+  seat: string,
+  client: string,
+  simulateFailure = false,
+  member: string | null = null,
+  race = crypto.randomUUID(),
+): Promise<Result> {
   const start = performance.now();
   const r = await fetch('/api/bookings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ seat, client, screening, simulateFailure }),
+    body: JSON.stringify({ seat, client, screening, simulateFailure, member, race }),
     signal: AbortSignal.timeout(7500),
   });
   return {
@@ -44,10 +51,15 @@ export const modes = [
     hint: 'A simulated payment fails for A. Buyer B tries the same seat after the rollback.',
   },
 ];
-export async function runRace(seat: string, mode: number): Promise<Result[]> {
+export async function runRace(
+  seat: string,
+  mode: number,
+  member: string | null,
+): Promise<Result[]> {
+  const race = crypto.randomUUID();
   const attempt = async (client: string, drill = false) => {
     try {
-      return await book(seat, client, drill);
+      return await book(seat, client, drill, member, race);
     } catch {
       return { client, status: 0, id: '', ms: '' };
     }

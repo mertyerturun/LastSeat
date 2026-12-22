@@ -16,12 +16,34 @@ Start Docker with Linux containers and Compose v2 or newer. From the directory c
 docker compose up --build -d --wait
 ```
 
-1. Open [LastSeat](http://127.0.0.1:8080/), click **Choose seat** and try **Race for D6**. Expand a response to copy its ID and inspect the round-trip time. **My tickets** lists the latest 50 wins in this tab.
+1. Open [LastSeat](http://127.0.0.1:8080/), click **Choose seat** and try **Race for D6**. Expand a response to copy its ID and inspect the round-trip time. Guests can open **My tickets** to see up to 50 wins in the current tab.
 2. Open the [Grafana dashboard](http://127.0.0.1:3000/d/lastseat/lastseat). Allow at least two 5-second scrapes for rates. Loki may need another minute on first start.
 3. Choose **warning** under Level. Paste the 409 request ID into Search and press Enter. Clear Search before looking for another event.
 4. Open **Share screening** in a second tab using the copied URL. Tabs on the same browser origin use BroadcastChannel to trigger a fresh inventory read after a sale. Other browsers need a reload. **New screening** creates a separate inventory.
 
-The stack binds to loopback. Grafana permits local viewers without a login and the simulation can deliberately reject a payment. Keep this setup local. No accounts, real payments or real film data are involved.
+The stack binds to loopback. Grafana permits local viewers without a login and the simulation can deliberately reject a payment. Keep this setup local. Cinema Club accounts are local. Films and payments are fictional.
+
+## Cinema Club
+
+[Sign in](http://127.0.0.1:8080/#login) · [Register](http://127.0.0.1:8080/#register) · [Member tickets](docs/wallet.png) · [Mobile profile](docs/profile-mobile.png)
+
+![The Cinema Club entrance](docs/sign-in.png)
+
+Try a race as a guest. Before closing the tab, register or sign in and choose **Save to account** on the profile. Transfers require the complete ticket code stored in that tab. They work once per ticket. Older tickets without race details show the transfer date and the Guest label. They cannot prove a Rush or Rollback.
+
+Signed-in wins go straight into the SQLite volume. In **Edit profile**, choose one of six avatars, a display name and a preferred seat. The next screening selects that seat if available. Open **My tickets** and follow a screening link to revisit its seat map.
+
+![Example profile after two wins](docs/cinema-club.png)
+
+| Achievement | Unlock condition |
+| --- | --- |
+| First Blood | Collect a winning ticket. |
+| Against All Odds | Win a Rush with 20 distinct buyers. |
+| Front Row | Win in row A. |
+| Comeback | Win as B after A's simulated payment fails in the same race. |
+| Cinephile | Collect ten tickets. |
+
+Use a demo-only password of 12–128 characters. Usernames accept 3–24 ASCII letters, digits or underscores. There is no email or password recovery. The server stores salted scrypt verifiers and hashed session tokens. A seven-day HttpOnly cookie identifies the session. **Sign out** revokes it. Guest ticket codes, passwords and cookies are private. Keep SQLite files out of source control.
 
 ## Try the auditorium
 
@@ -41,7 +63,7 @@ Use the arrows to move between open seats, drag to turn your head and try the ho
 
 ![One failed payment before the next buyer commits](docs/replay.png)
 
-The API timestamps the database steps with the Node process clock. **Replay this race** orders them and spaces them evenly for playback. The offset above the timeline shows actual elapsed milliseconds since the first recorded lock. Browser round-trip times include network overhead. Select a step to open its request ID in Grafana. Replay reads up to eight races saved per screening in the current tab and never resends a booking.
+The API timestamps the database steps with the Node process clock. **Replay this race** orders them and spaces them evenly for playback. The offset above the timeline shows actual elapsed milliseconds since the first recorded lock. Browser round-trip times include network overhead. Select a step to open its request ID in Grafana. Replay shows up to eight races and never resends a booking. Guest replays stay in tab storage per screening. Member replays stay in memory until reload or sign-out. The ticket archive persists independently.
 
 ## Check the claim
 
@@ -57,7 +79,7 @@ npm run traffic -- 12
 | Command | What it checks |
 | --- | --- |
 | `npm run build` | Stages the Spline WASM files, checks TypeScript, builds the React bundle and checks Node scripts. |
-| `npm test` | Builds the app, starts isolated HTTP servers and checks validation, contention, persistence, rollback and metrics. |
+| `npm test` | Builds the app, starts isolated HTTP servers and checks validation, contention, persistence, rollback, metrics, account isolation, migration and achievement rules. |
 | `npm run verify` | Requires Compose. Checks all four services, submits 20 competing requests, exercises rollback, then checks the Prometheus counter and two specific Loki records. |
 | `npm run traffic -- 12` | Creates 12 fresh screenings. Each round produces two 201s, a 409, a 400 and an intentional 503. |
 
@@ -82,6 +104,7 @@ The primary key covers the screening and seat. A successful insert commits and r
 | --- | --- | --- |
 | GET | [`/health`](http://127.0.0.1:8080/health) | Reads from the ticket table and reports readiness. |
 | GET | [`/api/seats?screening=demo`](http://127.0.0.1:8080/api/seats?screening=demo) | Returns 60 seat codes and the occupied subset, including 19 preset seats. |
+| GET / POST | `/api/account` | GET returns the current profile or a null account. JSON actions include register, login, edit, import and logout. See [account handlers](src/accounts.js). |
 | POST | `/api/bookings` | Accepts JSON such as `{"screening":"demo","seat":"D6","client":"A"}`. Clients can be A, B or P01–P20. Add `"simulateFailure":true` to try the rollback on a free seat. |
 | GET | [`/metrics`](http://127.0.0.1:8080/metrics) | Exposes HTTP counters, a booking latency histogram and a dropped-log counter. |
 

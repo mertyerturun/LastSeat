@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { extname, join, sep } from 'node:path';
 import { telemetry } from './telemetry.js';
+import { accounts, RequestError, validCode } from './accounts.js';
 
 // Only paths in the production bundle can be requested over HTTP.
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -48,19 +49,17 @@ const blocked = [
   'F6',
 ];
 const validShow = (s) => typeof s === 'string' && /^[a-z0-9-]{1,48}$/.test(s);
-class RequestError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 async function payload(req) {
+  const origin = req.headers.origin;
+  if (origin && !['http://' + req.headers.host, 'https://' + req.headers.host].includes(origin))
+    throw new RequestError(403, 'invalid_origin');
+  req.setEncoding('utf8');
   if (req.headers['content-type']?.split(';')[0] !== 'application/json')
     throw new RequestError(415, 'json_required');
   let raw = '';
   for await (const part of req) {
     raw += part;
-    if (raw.length > 2048) throw new RequestError(413, 'payload_too_large');
+    if (raw.length > 4096) throw new RequestError(413, 'payload_too_large');
   }
   try {
     return JSON.parse(raw);
@@ -86,7 +85,8 @@ export function application({
     'INSERT INTO tickets VALUES(?,?,?) ON CONFLICT(screening,seat) DO NOTHING',
   );
   const signals = telemetry(loki, output);
-  function reserve(screening, seat, fault, mark) {
+  const club = accounts(db, blocked);
+  function reserve(screening, seat, fault, mark, owner, race, client) {
     const ticket = randomUUID();
     // A single writer decides the winner. Never read availability before the insert.
     db.exec('BEGIN IMMEDIATE');
@@ -99,12 +99,16 @@ export function application({
         mark('Payment failed');
         throw new RequestError(503, 'payment_drill');
       }
+      club.issue.run(ticket, owner, client, Date.now(), race);
+      if (race) club.record.run(race, screening, seat, client, 201);
       db.exec('COMMIT');
       mark('Commit');
       return ticket;
     } catch (error) {
       db.exec('ROLLBACK');
       mark('Rollback');
+      if (race && error instanceof RequestError)
+        club.record.run(race, screening, seat, client, error.status);
       throw error;
     }
   }
@@ -153,6 +157,13 @@ export function application({
         res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' });
         return res.end(signals.render());
       }
+      if (path === '/api/account') {
+        route = path;
+        if (req.method === 'GET')
+          return reply(200, 'session', { account: club.data(club.member(req)) });
+        if (req.method !== 'POST') throw new RequestError(405, 'method_not_allowed');
+        return reply(200, 'account_updated', await club.change(req, res, await payload(req)));
+      }
       if (!['/health', '/api/bookings', '/api/seats'].includes(path))
         throw new RequestError(404, 'not_found');
       route = path;
@@ -172,8 +183,18 @@ export function application({
           taken: [...blocked, ...list.all(screening).map((r) => r.seat)],
         });
       }
-      const { screening, seat, client, simulateFailure = false } = (await payload(req)) ?? {};
+      const {
+        screening,
+        seat,
+        client,
+        simulateFailure = false,
+        race = null,
+        member,
+      } = (await payload(req)) ?? {};
+      const owner = club.member(req);
+      if (member !== undefined && member !== owner) throw new RequestError(409, 'session_changed');
       if (
+        (race !== null && !validCode(race)) ||
         !validShow(screening) ||
         !seats.includes(seat) ||
         typeof client !== 'string' ||
@@ -184,7 +205,7 @@ export function application({
       fields = { screening, seat, client };
       if (simulateFailure && !drills) throw new RequestError(403, 'drill_disabled');
       if (blocked.includes(seat)) throw new RequestError(409, 'seat_taken');
-      const ticket = reserve(screening, seat, simulateFailure, mark);
+      const ticket = reserve(screening, seat, simulateFailure, mark, owner, race, client);
       return reply(201, 'ticket_issued', { screening, seat, client, ticket });
     } catch (e) {
       const status = e.status || (route === '/health' ? 503 : 500);
