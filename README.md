@@ -2,7 +2,7 @@
 
 **Two buyers. One seat. Which request gets the ticket?**
 
-LastSeat is a small cinema booking lab. Click a seat to send two competing HTTP requests. Follow the winner from a SQLite transaction to a printed ticket, then paste the losing request ID into Grafana to find the conflict.
+LastSeat is an interactive cinema booking lab. Watch a short sci-fi teaser, choose a seat and start two competing HTTP requests. Follow the winner from a SQLite transaction to a digital ticket, then paste the losing request ID into Grafana to find the conflict.
 
 ![LastSeat booking a seat in Afterlight](docs/demo.gif)
 
@@ -16,7 +16,7 @@ Start Docker with Linux containers and Compose v2 or newer. From the directory c
 docker compose up --build -d --wait
 ```
 
-1. Open [LastSeat](http://127.0.0.1:8080/) and choose an available seat. Try **Race for D6**. Expand either response to inspect its ID and round-trip time.
+1. Open [LastSeat](http://127.0.0.1:8080/), click **Choose seat** and try **Race for D6**. Expand a response to copy its ID and inspect the round-trip time. **My tickets** lists the latest 50 wins in this tab.
 2. Open the [Grafana dashboard](http://127.0.0.1:3000/d/lastseat/lastseat). Allow at least two 5-second scrapes for rates. Loki may need another minute on first start.
 3. Choose **warning** under Level. Paste the 409 request ID into Search and press Enter. Clear Search before looking for another event.
 4. Open the same screening URL in another tab to compete over the same inventory. **New screening** creates a different namespace. Reload a tab to refresh its inventory.
@@ -25,10 +25,10 @@ The stack binds to loopback. Grafana permits local viewers without a login and t
 
 ## Check the claim
 
-Use Node.js 24 with npm for the commands below. Runtime dependencies are built into Node or bundled locally. No npm install step is needed.
+Use Node.js 24 with npm for the commands below. Compose installs the frontend build dependencies in a separate build stage. Run npm ci from the project directory for local development.
 
 ```sh
-npm run build
+npm ci
 npm test
 npm run verify
 npm run traffic -- 12
@@ -36,8 +36,8 @@ npm run traffic -- 12
 
 | Command | What it checks |
 | --- | --- |
-| `npm run build` | Parses the server, browser modules and test drivers. There is no compilation step. |
-| `npm test` | Starts isolated HTTP servers and checks validation, contention, persistence, rollback and metrics. |
+| `npm run build` | Stages the Spline WASM files, checks TypeScript, builds the React bundle and checks Node scripts. |
+| `npm test` | Builds the app, starts isolated HTTP servers and checks validation, contention, persistence, rollback and metrics. |
 | `npm run verify` | Requires Compose. Checks all four services, submits 20 competing requests, exercises rollback, then checks the Prometheus counter and two specific Loki records. |
 | `npm run traffic -- 12` | Creates 12 fresh screenings. Each round produces two 201s, a 409, a 400 and an intentional 503. |
 
@@ -86,8 +86,14 @@ This LogQL query matches the [dashboard](ops/boards/lastseat.json) filters when 
 - Run `docker compose down` to stop. The named ticket volume survives. Use a fresh screening for a new demo. Historical telemetry is disposable.
 - For a local presentation, **How it works** accepts a name stored in the current browser tab. It stays out of API data and logs.
 
-## Art and motion
+## Frontend development
 
-The fictional film *Afterlight* uses a [procedural canvas landscape](public/sky.js). Its astronaut, Piko, is assembled from primitive meshes in [orbit.js](public/orbit.js). Click Piko to spin or pause motion in the banner. A static SVG covers missing WebGL. The scene respects reduced motion and stops rendering outside the viewport.
+With Compose running, use `npm ci` and `npm run dev`. Vite forwards the API, health and metrics routes to port 8080. The production server serves only the files in dist. Rebuild the app container after changing UI code.
 
-The browser bundle contains selected exports from Three.js 0.180.0, packaged with esbuild 0.25.12. See the [MIT notice](public/vendor/THREE-LICENSE.txt). The app has no CDN dependency.
+The project uses React, TypeScript and Tailwind CSS 4 with the Vite plugin. [components.json](components.json) configures shadcn CLI paths. Reusable primitives live in [components/ui](components/ui), including Card, Spotlight and the lazy SplineScene wrapper. Styles are in [styles/globals.css](styles/globals.css). The alias `@/` points to the repository root. To add an optional UI primitive, run `npx shadcn@latest add separator` from that root. The existing components need no CLI setup.
+
+## Film and interaction
+
+*Afterlight* is fictional. [The hero](components/demo.tsx) combines a procedural mountain panorama, CSS lighting and the [supplied Spline robot scene](https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode). The 16-second teaser uses a synthesized Web Audio score. Playback starts on demand. Use Escape to exit, or the pause control to stop the poster animation.
+
+The live robot requires access to prod.spline.design and a compatible graphics context. A still frame from the same scene is available locally during loading or if rendering fails. Booking remains independent of the scene. The runtime's WASM helpers, Anton, Space Grotesk and Manrope fonts are bundled locally. UI icons are from Lucide.

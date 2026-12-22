@@ -13,10 +13,11 @@ jobs:
           node-version: 24
       - name: Build and validate configuration
         run: |
+          npm ci
           npm run build
           docker compose config --quiet
       - name: Test
-        run: npm test
+        run: node --test
       - name: Package
         run: docker compose build app
       - name: Deploy to temporary runner

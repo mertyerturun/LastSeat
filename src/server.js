@@ -1,30 +1,30 @@
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { extname, join, sep } from 'node:path';
 import { telemetry } from './telemetry.js';
 
-const assets = new Map(
-  Object.entries({
-    '/': 'text/html',
-    '/app.js': 'text/javascript',
-    '/style.css': 'text/css',
-    '/sky.js': 'text/javascript',
-    '/orbit.js': 'text/javascript',
-    '/vendor/three.js': 'text/javascript',
-    '/piko.svg': 'image/svg+xml',
-    '/mark.svg': 'image/svg+xml',
-  }).map(([url, type]) => [
-    url,
-    {
-      type,
-      data: readFileSync(
-        new URL('../public' + (url === '/' ? '/index.html' : url), import.meta.url),
-      ),
-    },
-  ]),
-);
+// Only paths in the production bundle can be requested over HTTP.
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const types = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+};
+const assets = new Map();
+for (const file of readdirSync(dist, { recursive: true })) {
+  const type = types[extname(file)];
+  if (!type) continue;
+  const path = file === 'index.html' ? '/' : '/' + file.split(sep).join('/');
+  assets.set(path, { type, data: readFileSync(join(dist, file)) });
+}
 const seats = Array.from('ABCDEF', (r) => Array.from({ length: 10 }, (_, i) => r + (i + 1))).flat();
 const blocked = [
   'A3',
@@ -129,10 +129,12 @@ export function application({
       const path = url.pathname;
       if (req.method === 'GET' && assets.has(path)) {
         const { type, data } = assets.get(path);
+        if (path.startsWith('/assets/'))
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         res.writeHead(200, {
-          'Content-Type': type + '; charset=utf-8',
+          'Content-Type': type + (type.startsWith('text/') ? '; charset=utf-8' : ''),
           'Content-Security-Policy':
-            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+            "default-src 'self'; connect-src 'self' https://prod.spline.design blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
         });
         return res.end(data);
       }

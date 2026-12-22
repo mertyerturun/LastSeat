@@ -1,9 +1,16 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build
+
 FROM node:24-alpine
 WORKDIR /app
 RUN mkdir /data && chown node:node /data
 COPY package.json ./
 COPY src/ src/
-COPY public/ public/
+COPY --from=build /app/dist/ dist/
 ENV HOST=0.0.0.0 DB_FILE=/data/cinema.sqlite
 USER node
 EXPOSE 8080

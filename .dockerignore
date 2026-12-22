@@ -4,3 +4,17 @@
 !public/
 !public/**
 !package.json
+!package-lock.json
+!index.html
+!main.tsx
+!tsconfig.json
+!vite.config.ts
+!styles/
+!styles/**
+!components/
+!components/**
+!lib/
+!lib/**
+!tools/
+!tools/**
+public/spline/
