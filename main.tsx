@@ -17,20 +17,28 @@ import './styles/experience.css';
 import './styles/club.css';
 
 import './styles/films.css';
-const shows = programme(initialScreening);
+import './styles/boxoffice.css';
+import { Schedule } from '@/components/order';
+import { upcoming } from '@/lib/schedule';
+import { available, showInfo } from './src/boxoffice';
 function App() {
-  const [index, selectFilm] = useState(() => films.indexOf(filmFor(initialScreening)));
+  const [screening, selectShow] = useState(initialScreening);
+  const index = films.indexOf(filmFor(screening));
   const [busy, setBusy] = useState(false);
-  const film = films[index],
-    screening = shows[index];
+  const film = films[index];
+  const shows = programme(screening).map((s, i) => (available(s) ? s : upcoming(films[i].screen)));
+  function setShow(key: string, hash = '#seats') {
+    if (busy) return;
+    history.replaceState(null, '', '/?screening=' + key + hash);
+    selectShow(key);
+  }
   useEffect(() => {
     document.title = 'LastSeat — ' + film.title;
     document.body.dataset.film = film.id;
   }, [film]);
   function switchFilm(next: number) {
     if (busy) return;
-    history.replaceState(null, '', '/?screening=' + shows[next]);
-    selectFilm(next);
+    setShow(shows[next], '');
     window.scrollTo({
       top: 0,
       behavior: document.body.classList.contains('paused') ? 'instant' : 'smooth',
@@ -83,7 +91,13 @@ function App() {
       </header>
       <main id="top">
         <SplineSceneBasic key={film.id} film={film} change={switchFilm} disabled={busy} />
-        <FilmStrip index={index} change={switchFilm} disabled={busy} />
+        <FilmStrip
+          times={shows.map((s, i) => showInfo(s)?.time ?? films[i].time)}
+          index={index}
+          change={switchFilm}
+          disabled={busy}
+        />
+        <Schedule screening={screening} select={setShow} disabled={busy} />
         <Booking
           key={screening + ':' + (account?.id || 'guest')}
           screening={screening}
@@ -153,9 +167,11 @@ function App() {
           ) : (
             <>
               <p>
-                Choose a film to open its own screening. Try a viewing preference to move to the
-                best available seat in 3D. Pick Duel for two buyers or Rush for twenty. Rollback
-                simulates a failed payment before the second buyer tries.
+                Choose a date and time, then select up to eight seats. Sit together finds adjacent
+                seats on one side of the aisle. Choose fares and snacks, then review and confirm. No
+                money changes hands. For the concurrency demo, open Race lab. Pick Duel for two
+                buyers or Rush for twenty. Rollback simulates a failed payment before the second
+                buyer tries.
               </p>
               <p>
                 <b>201 Created</b> means a ticket was issued. <b>409 Conflict</b> means that seat

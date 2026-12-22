@@ -1,7 +1,16 @@
 import { Ticket as Stub } from 'lucide-react';
 import { filmFor } from '@/lib/films';
 import type { Ticket } from '@/lib/cinema';
-export function Pass({ seat, screening, code, buyer }: Ticket) {
+import { showInfo } from '../src/boxoffice';
+import { shortDate } from '@/lib/schedule';
+export function Pass({ seat, screening, code, buyer, fare, price, extras, orderId }: Ticket) {
+  const show = showInfo(screening);
+  const addOns = extras
+    ? Object.entries(JSON.parse(extras))
+        .filter(([, value]) => value)
+        .map(([k, v]) => v + ' × ' + k)
+        .join(', ')
+    : '';
   const film = filmFor(screening);
   const key = code || screening + seat;
   return (
@@ -9,7 +18,7 @@ export function Pass({ seat, screening, code, buyer }: Ticket) {
       <div className="pass-main">
         <div className="flex items-center gap-2">
           <Stub size={17} strokeWidth={2.4} />{' '}
-          {code ? 'Admit one · Buyer ' + buyer : 'Ticket preview'}
+          {fare ? fare + ' · ₺' + price : code ? 'Admit one · Buyer ' + buyer : 'Ticket preview'}
         </div>
         <h3>{film.title}</h3>
         <div className="flex justify-between facts">
@@ -17,12 +26,19 @@ export function Pass({ seat, screening, code, buyer }: Ticket) {
             Screen<b>{film.screen}</b>
           </span>
           <span>
-            Time<b>{film.time}</b>
+            {show ? shortDate(show.date) : 'Time'}
+            <b>{show?.time ?? film.time}</b>
           </span>
           <span>
             Seat<b>{seat || '—'}</b>
           </span>
         </div>
+        {orderId && (
+          <div className="order-foot">
+            Order {orderId.slice(0, 8)}
+            {addOns && ' · Shared ' + addOns}
+          </div>
+        )}
       </div>
       <div className="perf" />
       <div className="stub">

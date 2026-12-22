@@ -68,11 +68,7 @@ export function SplineSceneBasic({
   const captions = [...film.captions, film.title.toUpperCase()];
   const host = useRef<HTMLDivElement>(null);
   const [app, loaded] = useState<Application>();
-  const [paused, pause] = useState(
-    () =>
-      document.body.classList.contains('paused') ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const [paused, pause] = useState(() => document.body.classList.contains('paused'));
   const [visible, show] = useState(true);
   const [teaser, setTeaser] = useState(false);
   const [shot, setShot] = useState(0);
@@ -83,12 +79,8 @@ export function SplineSceneBasic({
   useEffect(() => {
     const io = new IntersectionObserver(([entry]) => show(entry.isIntersecting));
     io.observe(host.current!);
-    const media = matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => pause(media.matches);
-    media.addEventListener('change', sync);
     return () => {
       io.disconnect();
-      media.removeEventListener('change', sync);
     };
   }, []);
   useEffect(() => {
@@ -233,7 +225,7 @@ export function SplineSceneBasic({
             <p>{film.description}</p>
             <div className="flex items-center actions">
               <a className="white pill" href="#seats">
-                Choose seat <ArrowDown size={17} />
+                Get tickets <ArrowDown size={17} />
               </a>
               <button ref={trailerButton} className="glass pill" onClick={start}>
                 <Play size={15} fill="currentColor" />

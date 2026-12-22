@@ -16,7 +16,10 @@ import { Pass } from '@/components/ticket';
 import { Perspective } from './perspective';
 import { Replay, savedRaces } from './replay';
 import { filmFor, programme } from '@/lib/films';
-import { recommend } from '@/lib/sightlines';
+import { recommend, together } from '@/lib/sightlines';
+import { Order, type Item } from './order';
+import { available, maxTickets, showInfo } from '../src/boxoffice';
+import { shortDate } from '@/lib/schedule';
 
 function Receipt({ r }: { r: Result }) {
   const [copied, set] = useState(false);
@@ -71,7 +74,7 @@ export function Booking({
   screening: string;
   busy: boolean;
   setBusy: (busy: boolean) => void;
-  save: (t: Ticket) => void;
+  save: (t: Ticket | Ticket[]) => void;
   member: string | null;
   favorite?: string | null;
   ready: boolean;
@@ -93,10 +96,90 @@ export function Booking({
   const open = stock.seats.filter((s) => !stock.taken.includes(s));
   const winner = results.find((r) => r.status === 201);
   const done = results.length > 0;
+  const [lab, toggleLab] = useState(false);
+  const [items, update] = useState<Item[]>([]);
+  const [issued, confirm] = useState<Ticket[]>([]);
+  const [problem, warn] = useState('');
+  const [party, setParty] = useState(2);
+  const group = together(open, party, preset);
+  const show = showInfo(screening);
+  const closed = !available(screening);
+  function edit(next: Item[]) {
+    update(next);
+    warn('');
+    confirm([]);
+    notify('');
+    choose(next.at(-1)?.seat || '');
+  }
+  function toggle(s: string) {
+    if (lab) {
+      pick(s);
+      return;
+    }
+    if (items.some((i) => i.seat === s)) return edit(items.filter((i) => i.seat !== s));
+    if (items.length >= maxTickets) return notify('Maximum 8 tickets per booking.');
+    edit([...items, { seat: s, fare: 'Standard' }]);
+  }
   function pick(s: string) {
     notify('');
     choose(s);
     finish([]);
+    if (!lab) {
+      const previous = items.find((i) => i.seat === seat);
+      const keep = items.filter((i) => i.seat !== seat);
+      update(
+        !s
+          ? []
+          : items.some((i) => i.seat === s)
+            ? items
+            : [...keep, { seat: s, fare: previous?.fare ?? 'Standard' }],
+      );
+      confirm([]);
+      warn('');
+    }
+  }
+  async function checkout(extras: object) {
+    if (busy || closed || !items.length) return;
+    setBusy(true);
+    warn('');
+    version.current++;
+    try {
+      const r = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'checkout', screening, items, extras, member }),
+        signal: AbortSignal.timeout(9000),
+      });
+      const result = await r.json();
+      if (result.error === 'session_changed') {
+        onChanged();
+        return;
+      }
+      if (r.ok) {
+        confirm(result.tickets);
+        save(result.tickets);
+        update([]);
+        setStock({ ...stock, taken: [...stock.taken, ...items.map((t) => t.seat)] });
+        channel.current?.postMessage('order');
+      } else if (result.error === 'seat_taken') {
+        const fresh = await inventory(screening);
+        setStock(fresh);
+        const lost = items.filter((t) => fresh.taken.includes(t.seat));
+        edit(items.filter((t) => !fresh.taken.includes(t.seat)));
+        warn(
+          lost.map((t) => t.seat).join(', ') + ' just sold. No tickets issued. Review your seats.',
+        );
+      } else
+        warn(
+          result.error === 'show_closed'
+            ? 'This screening has closed. Choose another time.'
+            : 'Unable to book this selection.',
+        );
+    } catch {
+      warn('Connection lost. Check My tickets and refresh before retrying.');
+    } finally {
+      setBusy(false);
+    }
   }
   async function load() {
     const id = ++version.current;
@@ -104,7 +187,11 @@ export function Booking({
       const data = await inventory(screening);
       if (version.current !== id) return;
       setStock(data);
-      pick([favorite || 'D6', 'D6', ...data.seats].find((s) => !data.taken.includes(s)) || '');
+      const first =
+        [favorite || 'D6', 'D6', ...data.seats].find((s) => !data.taken.includes(s)) || '';
+      choose(first);
+      if (!lab && first && first === favorite && !closed)
+        update([{ seat: first, fare: 'Standard' }]);
       fail(false);
     } catch {
       if (version.current === id) fail(true);
@@ -130,6 +217,14 @@ export function Booking({
         const data = await inventory(screening);
         if (!active || check !== version.current) return;
         setStock(data);
+        if (!lab) {
+          const remaining = items.filter((t) => !data.taken.includes(t.seat));
+          if (remaining.length !== items.length) {
+            edit(remaining);
+            warn('Another tab booked a selected seat. Review your selection.');
+          }
+          return;
+        }
         if (!done && seat && data.taken.includes(seat)) {
           pick(
             recommend(
@@ -148,7 +243,7 @@ export function Booking({
       active = false;
       bus.onmessage = null;
     };
-  }, [seat, busy, done, preset]);
+  }, [seat, busy, done, preset, lab, items]);
   async function race() {
     if (busy || !seat) return;
     version.current++;
@@ -191,7 +286,7 @@ export function Booking({
         <span>
           <b />
           Screen {film.screen} <i />
-          {film.time} <i /> 2D · English
+          {show ? shortDate(show.date) + ' · ' + show.time : film.time} <i /> 2D · English
         </span>
         <a href="#view">
           <ScanEye size={17} /> View from {seat || 'seat'}
@@ -223,10 +318,10 @@ export function Booking({
           )}
         </button>
       </div>
-      <section className="wrap booking" id="seats">
+      <section className="wrap booking">
         <div className="theatre">
           <div className="section-head flex items-center justify-between">
-            <h2>Select a seat</h2>
+            <h2>{lab ? 'Select a seat' : 'Select your seats'}</h2>
             <div className="key flex items-center">
               <span>
                 <i />
@@ -242,6 +337,37 @@ export function Booking({
               </span>
             </div>
           </div>
+          {!lab && (
+            <div className="together">
+              <label>
+                <UsersRound size={17} /> Sit together
+                <select
+                  value={party}
+                  disabled={busy || closed}
+                  onChange={(e) => setParty(Number(e.target.value))}
+                >
+                  {[2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {n} seats
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                disabled={busy || closed || !group.length || items.length > party}
+                onClick={() =>
+                  edit(group.map((s, i) => ({ seat: s, fare: items[i]?.fare ?? 'Standard' })))
+                }
+              >
+                {!group.length
+                  ? 'No adjacent seats'
+                  : items.length > party
+                    ? 'Reduce selection'
+                    : 'Select ' + group[0] + ' – ' + group.at(-1)}
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          )}
           <div className="screen">
             <svg viewBox="0 0 600 54" preserveAspectRatio="none" aria-hidden>
               <path
@@ -262,17 +388,17 @@ export function Booking({
                   .filter((s) => s.startsWith(row))
                   .map((s) => {
                     const taken = stock.taken.includes(s),
-                      current = seat === s;
+                      current = lab ? seat === s : items.some((i) => i.seat === s);
                     const label = s + (taken ? ' booked' : current ? ' selected' : ' available');
                     return (
                       <button
                         className={current ? 'picked' : taken ? 'taken' : ''}
                         key={s}
-                        disabled={busy || taken || error}
+                        disabled={busy || taken || error || closed}
                         aria-label={label}
                         title={label}
                         aria-pressed={current}
-                        onClick={() => pick(s)}
+                        onClick={() => toggle(s)}
                       >
                         <span>{current ? s : s.slice(1)}</span>
                       </button>
@@ -292,6 +418,14 @@ export function Booking({
               <ScanEye size={17} /> Preview {seat} in 3D
             </a>
           </div>
+          {!lab && (
+            <div className="seat-tip">
+              Tap to add or remove seats. Up to eight per order.
+              <button disabled={busy || closed || !items.length} onClick={() => edit([])}>
+                Clear selection
+              </button>
+            </div>
+          )}
           {notice && (
             <p className="notice" role="status">
               {notice}
@@ -299,113 +433,162 @@ export function Booking({
           )}
         </div>
         <div className="checkout">
-          <Pass
-            seat={seat}
-            code={winner?.ticket || ''}
-            screening={screening}
-            buyer={winner?.client || ''}
-          />
-          <div className="race">
-            <div className="flex items-center justify-between">
-              <h2>{done ? (winner ? 'Seat secured' : 'Race complete') : 'Seat race'}</h2>
-              <span className="flex items-center gap-2 text-sm text-[#b7adc9]">
-                <UsersRound size={16} /> {mode === 1 ? 20 : 2} buyers
-              </span>
-            </div>
-            {!done && (
-              <div className="switches">
-                {modes.map((m, i) => (
-                  <button
-                    key={m.name}
-                    disabled={busy}
-                    aria-pressed={mode === i}
-                    onClick={() => change(i)}
-                  >
-                    {m.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div aria-live="polite">
-              <p>
-                {error
-                  ? 'Could not refresh availability. Reconnect and try again.'
-                  : busy
-                    ? 'Processing requests for ' + seat + '…'
-                    : results[0]?.status === 403
-                      ? 'Payment drills are disabled. Start the Compose stack to try this mode.'
-                      : winner
-                        ? (mode === 2 ? 'A’s payment failed. ' : '') +
-                          'Buyer ' +
-                          winner.client +
-                          ' got the only ticket for ' +
-                          seat +
-                          '.' +
-                          (mode === 1
-                            ? ' ' + results.filter((r) => r.status === 409).length + ' conflicts.'
-                            : '')
-                        : done
-                          ? results.every((r) => r.status === 409)
-                            ? 'This seat was already booked.'
-                            : 'Check the responses before trying again.'
-                          : open.length || !stock.seats.length
-                            ? modes[mode].hint
-                            : 'This screening is sold out.'}
-              </p>
-              {done && (
-                <a className="see-replay" href="#replay">
-                  <History size={16} />
-                  Replay this race
-                  <ArrowRight size={15} />
-                </a>
-              )}
-              <div className="receipts">
-                {results.map((r) => (
-                  <Receipt r={r} key={r.client} />
-                ))}
-              </div>
-            </div>
-            {error ? (
+          <div className="switches checkout-tabs">
+            {['Book tickets', 'Race lab'].map((label, i) => (
+              <button
+                key={label}
+                disabled={busy}
+                aria-pressed={lab === !!i}
+                onClick={() => {
+                  if (lab === !!i) return;
+                  toggleLab(!!i);
+                  finish([]);
+                  notify('');
+                  const next = open.includes(seat) ? seat : recommend(open, preset) || '';
+                  choose(next);
+                  if (!i) {
+                    const keep = items.filter((t) => open.includes(t.seat));
+                    if (keep.length) {
+                      update(keep);
+                      choose(keep.at(-1)!.seat);
+                    } else update([]);
+                  }
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {!lab ? (
+            error ? (
               <button className="pill purple" onClick={load}>
                 Reconnect
               </button>
             ) : (
-              <button
-                id="run"
-                className="pill purple"
-                disabled={busy || !open.length || !ready}
-                onClick={() => (done ? pick(recommend(open, preset)) : race())}
-              >
-                {busy ? (
-                  <>
-                    <LoaderCircle className="animate-spin" />
-                    Racing…
-                  </>
-                ) : !stock.seats.length ? (
-                  'Loading…'
-                ) : !open.length ? (
-                  'Sold out'
-                ) : done ? (
-                  'Next available seat'
-                ) : (
-                  (mode === 2 ? 'Test rollback on ' : 'Race for ') + seat
+              <Order
+                screening={screening}
+                items={items}
+                update={edit}
+                checkout={checkout}
+                issued={issued}
+                problem={problem}
+                disabled={busy || !ready || closed}
+                reset={() => edit([])}
+              />
+            )
+          ) : (
+            <>
+              <Pass
+                seat={seat}
+                code={winner?.ticket || ''}
+                screening={screening}
+                buyer={winner?.client || ''}
+              />
+              <div className="race">
+                <div className="flex items-center justify-between">
+                  <h2>{done ? (winner ? 'Seat secured' : 'Race complete') : 'Seat race'}</h2>
+                  <span className="flex items-center gap-2 text-sm text-[#b7adc9]">
+                    <UsersRound size={16} /> {mode === 1 ? 20 : 2} buyers
+                  </span>
+                </div>
+                {!done && (
+                  <div className="switches">
+                    {modes.map((m, i) => (
+                      <button
+                        key={m.name}
+                        disabled={busy}
+                        aria-pressed={mode === i}
+                        onClick={() => change(i)}
+                      >
+                        {m.name}
+                      </button>
+                    ))}
+                  </div>
                 )}
-                {!busy && <ArrowRight size={19} />}
-              </button>
-            )}
-            <button
-              className="reset"
-              disabled={busy}
-              onClick={() =>
-                location.assign(
-                  '/?screening=' +
-                    programme(crypto.randomUUID().slice(0, 8))[Number(film.screen) - 1],
-                )
-              }
-            >
-              <RotateCcw size={15} /> New screening
-            </button>
-          </div>
+                <div aria-live="polite">
+                  <p>
+                    {error
+                      ? 'Could not refresh availability. Reconnect and try again.'
+                      : busy
+                        ? 'Processing requests for ' + seat + '…'
+                        : results[0]?.status === 403
+                          ? 'Payment drills are disabled. Start the Compose stack to try this mode.'
+                          : winner
+                            ? (mode === 2 ? 'A’s payment failed. ' : '') +
+                              'Buyer ' +
+                              winner.client +
+                              ' got the only ticket for ' +
+                              seat +
+                              '.' +
+                              (mode === 1
+                                ? ' ' +
+                                  results.filter((r) => r.status === 409).length +
+                                  ' conflicts.'
+                                : '')
+                            : done
+                              ? results.every((r) => r.status === 409)
+                                ? 'This seat was already booked.'
+                                : 'Check the responses before trying again.'
+                              : open.length || !stock.seats.length
+                                ? modes[mode].hint
+                                : 'This screening is sold out.'}
+                  </p>
+                  {done && (
+                    <a className="see-replay" href="#replay">
+                      <History size={16} />
+                      Replay this race
+                      <ArrowRight size={15} />
+                    </a>
+                  )}
+                  <div className="receipts">
+                    {results.map((r) => (
+                      <Receipt r={r} key={r.client} />
+                    ))}
+                  </div>
+                </div>
+                {error ? (
+                  <button className="pill purple" onClick={load}>
+                    Reconnect
+                  </button>
+                ) : (
+                  <button
+                    id="run"
+                    className="pill purple"
+                    disabled={busy || !open.length || !ready || closed}
+                    onClick={() => (done ? pick(recommend(open, preset)) : race())}
+                  >
+                    {busy ? (
+                      <>
+                        <LoaderCircle className="animate-spin" />
+                        Racing…
+                      </>
+                    ) : !stock.seats.length ? (
+                      'Loading…'
+                    ) : !open.length ? (
+                      'Sold out'
+                    ) : done ? (
+                      'Next available seat'
+                    ) : (
+                      (mode === 2 ? 'Test rollback on ' : 'Race for ') + seat
+                    )}
+                    {!busy && <ArrowRight size={19} />}
+                  </button>
+                )}
+                <button
+                  className="reset"
+                  disabled={busy}
+                  onClick={() =>
+                    location.assign(
+                      '/?screening=' +
+                        programme(crypto.randomUUID().slice(0, 8))[Number(film.screen) - 1],
+                    )
+                  }
+                >
+                  <RotateCcw size={15} /> New screening
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </section>
       {races.length > 0 && <Replay key={races[0].list[0]?.id || races[0].time} races={races} />}
@@ -413,9 +596,10 @@ export function Booking({
         film={film}
         preset={preset}
         setPreset={setPreset}
-        seat={seat || 'D6'}
+        seat={seat || recommend(open, preset) || 'D6'}
+        selected={lab || items.some((i) => i.seat === seat)}
         open={open}
-        disabled={busy || error}
+        disabled={busy || error || closed}
         pick={pick}
       />
     </>

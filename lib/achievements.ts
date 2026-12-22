@@ -1,6 +1,6 @@
 import type { Ticket } from './cinema';
 export type StoredTicket = Ticket & {
-  mode: 'Duel' | 'Rush' | 'Rollback' | 'Guest';
+  mode: 'Duel' | 'Rush' | 'Rollback' | 'Guest' | 'Booking';
   issued: number;
 };
 export function achievements(tickets: StoredTicket[]) {

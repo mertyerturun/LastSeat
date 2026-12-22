@@ -16,22 +16,32 @@ Start Docker with Linux containers and Compose v2 or newer. From the directory c
 docker compose up --build -d --wait
 ```
 
-1. Open [LastSeat](http://127.0.0.1:8080/), click **Choose seat** and try **Race for D6**. Expand a response to copy its ID and inspect the round-trip time. Guests can open **My tickets** to see up to 50 wins in the current tab.
+1. Open [LastSeat](http://127.0.0.1:8080/), click **Get tickets**, open **Race lab** and run a duel for any available seat. Expand a response to copy its ID and inspect the round-trip time. Guests can open **My tickets** to see up to 50 wins in the current tab.
 2. Open the [Grafana dashboard](http://127.0.0.1:3000/d/lastseat/lastseat). Allow at least two 5-second scrapes for rates. Loki may need another minute on first start.
 3. Choose **warning** under Level. Paste the 409 request ID into Search and press Enter. Clear Search before looking for another event.
 4. Open **Share screening** in a second tab using the copied URL. Tabs on the same browser origin use BroadcastChannel to trigger a fresh inventory read after a sale. Other browsers need a reload. **New screening** creates a separate inventory.
 
 The stack binds to loopback. Grafana permits local viewers without a login and the simulation can deliberately reject a payment. Keep this setup local. Cinema Club accounts are local. Films and payments are fictional.
 
-## Three screenings
+## Book tickets
+
+![Choosing showtimes and seats](docs/buy.png)
+
+Each film offers four screenings per day over seven days in Istanbul time. The same date, film and slot share inventory across browsers. Older private links continue to use their original inventory. Refresh the map for changes outside your browser. The server checks availability again at checkout.
+
+Pick up to eight seats. **Sit together** ranks continuous groups of two to five seats using the selected viewing preference and excludes groups that cross the aisle. Choose a fare per seat and optional concessions for the order. [Review the total](docs/review.png) and confirm to issue [one ticket per seat](docs/orders.png). All prices are fictional. No card details or payment are required.
+
+The server validates seats and quantities, calculates the price and issues the entire group inside one SQLite transaction. A competing sale rolls back the whole group. HTTP 201 counts successful booking requests in the dashboard. A group order produces one such request for multiple admissions.
+
+## Three films
 
 Use the arrows on the poster or select a film below it. Each film has a 16-second teaser with a different Web Audio score. Switching films changes the poster, auditorium lighting, projection, inventory and ticket. Pause the poster to stop motion or enable reduced motion in your system settings.
 
-| Film | Screen | Start | Preview |
+| Film | Screen | Screenings | Preview |
 | --- | --- | --- | --- |
-| Afterlight | 01 | 20:30 | [Interactive android](docs/desktop.png) |
-| Nightshift | 02 | 22:45 | [Neon rain](docs/nightshift.png) · [Auditorium](docs/screen-02.png) |
-| Sunward | 03 | 17:15 | [Sunset flight](docs/sunward.png) · [Auditorium](docs/screen-03.png) |
+| Afterlight | 01 | 11:00 · 14:15 · 17:30 · 20:30 | [Interactive android](docs/desktop.png) |
+| Nightshift | 02 | 12:15 · 15:45 · 19:15 · 22:45 | [Neon rain](docs/nightshift.png) · [Auditorium](docs/screen-02.png) |
+| Sunward | 03 | 10:30 · 13:45 · 17:15 · 20:00 | [Sunset flight](docs/sunward.png) · [Auditorium](docs/screen-03.png) |
 
 ![Nightshift with rain and neon lighting](docs/nightshift.png)
 

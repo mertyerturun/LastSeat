@@ -1,7 +1,8 @@
+import { upcoming } from './schedule';
 const url = new URL(location.href);
 let key = url.searchParams.get('screening');
 if (!key || !/^[a-z0-9-]{1,48}$/.test(key)) {
-  key = crypto.randomUUID().slice(0, 8);
+  key = upcoming('01');
   url.searchParams.set('screening', key);
   history.replaceState(null, '', url);
 }
@@ -16,7 +17,17 @@ export interface Result {
   ticket?: string;
   events?: { step: string; at: number }[];
 }
-export type Ticket = { seat: string; screening: string; code: string; buyer: string };
+export type Ticket = {
+  seat: string;
+  screening: string;
+  code: string;
+  buyer: string;
+  fare?: string;
+  price?: number;
+  orderId?: string;
+  extras?: string;
+  total?: number;
+};
 export async function inventory(screening: string): Promise<Inventory> {
   const r = await fetch('/api/seats?screening=' + screening, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw Error('Inventory unavailable');

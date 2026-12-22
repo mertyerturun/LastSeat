@@ -31,6 +31,10 @@ export function accounts(db, blocked) {
  ticket TEXT PRIMARY KEY REFERENCES tickets(ticket), member TEXT REFERENCES members(id),
  buyer TEXT NOT NULL, issued INTEGER NOT NULL, race TEXT) STRICT;
  CREATE INDEX IF NOT EXISTS passes_by_member ON passes(member,issued);
+ CREATE TABLE IF NOT EXISTS orders(
+ id TEXT PRIMARY KEY, extras TEXT NOT NULL,total INTEGER NOT NULL) STRICT;
+ CREATE TABLE IF NOT EXISTS admissions(
+ ticket TEXT PRIMARY KEY REFERENCES tickets(ticket), order_id TEXT NOT NULL REFERENCES orders(id),fare TEXT NOT NULL,price INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS race_steps(
  race TEXT NOT NULL,screening TEXT NOT NULL,seat TEXT NOT NULL,client TEXT NOT NULL,outcome INTEGER NOT NULL,
  PRIMARY KEY(race,screening,seat,client)) STRICT;`);
@@ -38,11 +42,12 @@ export function accounts(db, blocked) {
   const profile = db.prepare(
     'SELECT id,username,name,avatar,favorite,joined FROM members WHERE id=?',
   );
-  const collection = db.prepare(`SELECT t.ticket AS code,t.screening,t.seat,p.buyer,p.issued,
+  const collection = db.prepare(`SELECT t.ticket AS code,t.screening,t.seat,p.buyer,p.issued,a.fare,a.price,a.order_id AS orderId,o.extras,o.total,
  CASE WHEN p.buyer='B' AND EXISTS (SELECT 1 FROM race_steps r WHERE r.race=p.race AND r.screening=t.screening AND r.seat=t.seat AND r.client='A' AND r.outcome=503) THEN 'Rollback'
  WHEN p.buyer LIKE 'P%' AND (SELECT count(*) FROM race_steps r WHERE r.race=p.race AND r.screening=t.screening AND r.seat=t.seat AND r.client LIKE 'P%' AND r.outcome IN (201,409))=20 THEN 'Rush'
+ WHEN a.ticket IS NOT NULL THEN 'Booking'
  WHEN p.buyer='Guest' THEN 'Guest' ELSE 'Duel' END AS mode
- FROM passes p JOIN tickets t ON t.ticket=p.ticket WHERE p.member=? ORDER BY p.issued DESC,p.rowid DESC`);
+ FROM passes p JOIN tickets t ON t.ticket=p.ticket LEFT JOIN admissions a ON a.ticket=p.ticket LEFT JOIN orders o ON o.id=a.order_id WHERE p.member=? ORDER BY p.issued DESC,p.rowid DESC`);
   const issue = db.prepare(
     'INSERT INTO passes(ticket,member,buyer,issued,race) VALUES (?,?,?,?,?)',
   );

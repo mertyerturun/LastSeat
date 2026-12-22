@@ -6,7 +6,14 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { application } from '../src/server.js';
 import { filmFor, films, programme } from '../lib/films.ts';
-import { geometry, recommend } from '../lib/sightlines.ts';
+import { geometry, recommend, together } from '../lib/sightlines.ts';
+test('group recommendations stay together on one side of the aisle', () => {
+  assert.deepEqual(together(['D5', 'D6', 'D7'], 2, 1), ['D6', 'D7']);
+  assert.deepEqual(together(['D5', 'D6'], 2, 1), []);
+  assert.deepEqual(together(['D1', 'D2', 'D4', 'D5'], 3, 1), []);
+  assert.deepEqual(together(['A4', 'A5', 'F4', 'F5'], 2, 2), ['F4', 'F5']);
+});
+import { calendar, showKey, showInfo } from '../src/boxoffice.js';
 
 async function setup(t, options = {}) {
   const logs = [];
@@ -28,6 +35,52 @@ test('health and static frontend', async (t) => {
   assert.equal((await (await get('/health')).json()).status, 'ok');
   assert.match(await (await get('/')).text(), /Afterlight/);
   assert.equal((await get('/src/server.js')).status, 404);
+});
+test('group checkout is all-or-nothing even with overlapping simultaneous orders', async (t) => {
+  const { book, get } = await setup(t);
+  const screening = showKey(calendar()[1], 1, '02');
+  const order = { screening, action: 'checkout', member: null, extras: { Combo: 1 }, total: 1 };
+  const seats = (a, b) => [
+    { seat: a, fare: 'Standard' },
+    { seat: b, fare: 'Student' },
+  ];
+  const replies = await Promise.all([
+    book({ ...order, items: seats('A1', 'D5') }),
+    book({ ...order, items: seats('A2', 'D5') }),
+  ]);
+  assert.deepEqual(replies.map((r) => r.status).sort(), [201, 409]);
+  const result = await replies.find((r) => r.ok).json();
+  assert.equal(result.total, 495);
+  assert.equal(new Set(result.tickets.map((t) => t.code)).size, 2);
+  const stock = await (await get('/api/seats?screening=' + screening)).json();
+  assert.equal(stock.taken.length, 21);
+  assert.ok(stock.taken.includes('D5'));
+  assert.equal(
+    (await book({ screening: showKey(calendar()[1], 2, '02'), seat: 'D5' })).status,
+    201,
+  );
+});
+test('order rejects invalid types, duplicate seats, excess quantities and expired sessions', async (t) => {
+  const { book } = await setup(t);
+  const order = {
+    action: 'checkout',
+    items: [{ seat: 'A2', fare: 'Child' }],
+    member: null,
+    extras: {},
+  };
+  for (const patch of [
+    { items: [] },
+    { items: [...order.items, ...order.items] },
+    { items: [{ seat: 'D6', fare: 'Free' }] },
+    { extras: { Drink: -1 } },
+    { extras: { Combo: 9 } },
+    { extras: { Fake: 1 } },
+  ]) {
+    assert.equal((await book({ ...order, ...patch })).status, 400);
+  }
+  assert.equal((await book({ ...order, screening: 'cinema-2020-02-03-s1' })).status, 409);
+  assert.equal((await book(order)).status, 201);
+  assert.equal(showInfo(showKey(calendar()[1], 3, '02')).time, '22:45');
 });
 test('twenty concurrent requests across two database connections issue one ticket', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'lastseat-'));

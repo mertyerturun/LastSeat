@@ -16,6 +16,7 @@ import type { auditorium } from '@/lib/auditorium';
 import type { Film } from '@/lib/films';
 type Room = ReturnType<typeof auditorium>;
 type Props = {
+  selected: boolean;
   film: Film;
   preset: number;
   setPreset: (preset: number) => void;
@@ -24,13 +25,22 @@ type Props = {
   pick: (code: string) => void;
   disabled: boolean;
 };
-export function Perspective({ film, preset, setPreset, seat, open, pick, disabled }: Props) {
+export function Perspective({
+  film,
+  preset,
+  setPreset,
+  seat,
+  open,
+  pick,
+  disabled,
+  selected,
+}: Props) {
   function choosePreset(i: number) {
     if (disabled) return;
     const next = recommend(open, i, seat);
     if (!next) return;
     setPreset(i);
-    if (next !== seat) pick(next);
+    pick(next);
   }
   const [lit, light] = useState(false);
   const [large, expand] = useState(false);
@@ -207,7 +217,7 @@ export function Perspective({ film, preset, setPreset, seat, open, pick, disable
               <b>{pos.offset.toFixed(0)}°</b>Off center
             </div>
           </div>
-          {best && best === seat ? (
+          {selected && best && best === seat ? (
             <a className="pill glass" href="#seats">
               <Sparkles size={16} />
               Best match · {seat}

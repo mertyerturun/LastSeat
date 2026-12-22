@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { extname, join, sep } from 'node:path';
 import { telemetry } from './telemetry.js';
+import { fares, snacks, quote, maxTickets, available } from './boxoffice.js';
 import { accounts, RequestError, validCode } from './accounts.js';
 
 // Only paths in the production bundle can be requested over HTTP.
@@ -86,6 +87,65 @@ export function application({
   );
   const signals = telemetry(loki, output);
   const club = accounts(db, blocked);
+  const newOrder = db.prepare('INSERT INTO orders VALUES (?,?,?)');
+  const admit = db.prepare('INSERT INTO admissions VALUES (?,?,?,?)');
+  function checkout(body, owner) {
+    const { screening, items, extras, member } = body;
+    if (member !== owner) throw new RequestError(409, 'session_changed');
+    if (
+      !validShow(screening) ||
+      !Array.isArray(items) ||
+      !items.length ||
+      items.length > maxTickets ||
+      items.some(
+        (i) =>
+          !i ||
+          !seats.includes(i.seat) ||
+          blocked.includes(i.seat) ||
+          typeof i.fare !== 'string' ||
+          !Object.hasOwn(fares, i.fare),
+      ) ||
+      new Set(items.map((i) => i.seat)).size !== items.length ||
+      !extras ||
+      typeof extras !== 'object' ||
+      Array.isArray(extras) ||
+      Object.entries(extras).some(
+        ([k, n]) => !Object.hasOwn(snacks, k) || !Number.isInteger(n) || n < 0 || n > maxTickets,
+      )
+    )
+      throw new RequestError(400, 'invalid_order');
+    if (!available(screening)) throw new RequestError(409, 'show_closed');
+    const orderId = randomUUID(),
+      total = quote(items, extras),
+      issued = Date.now();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      newOrder.run(orderId, JSON.stringify(extras), total);
+      const tickets = items.map(({ seat, fare }) => {
+        const code = randomUUID();
+        if (!claim.run(screening, seat, code).changes) throw new RequestError(409, 'seat_taken');
+        club.issue.run(code, owner, 'Box office', issued, null);
+        admit.run(code, orderId, fare, fares[fare]);
+        return {
+          seat,
+          screening,
+          code,
+          fare,
+          price: fares[fare],
+          orderId,
+          issued,
+          buyer: 'Box office',
+          extras: JSON.stringify(extras),
+          total,
+        };
+      });
+      db.exec('COMMIT');
+      return { tickets, total, orderId };
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
   function reserve(screening, seat, fault, mark, owner, race, client) {
     const ticket = randomUUID();
     // A single writer decides the winner. Never read availability before the insert.
@@ -183,14 +243,13 @@ export function application({
           taken: [...blocked, ...list.all(screening).map((r) => r.seat)],
         });
       }
-      const {
-        screening,
-        seat,
-        client,
-        simulateFailure = false,
-        race = null,
-        member,
-      } = (await payload(req)) ?? {};
+      const body = (await payload(req)) ?? {};
+      if (body.action === 'checkout') {
+        const order = checkout(body, club.member(req));
+        fields = { screening: body.screening, count: order.tickets.length };
+        return reply(201, 'order_issued', order);
+      }
+      const { screening, seat, client, simulateFailure = false, race = null, member } = body;
       const owner = club.member(req);
       if (member !== undefined && member !== owner) throw new RequestError(409, 'session_changed');
       if (
@@ -203,6 +262,7 @@ export function application({
       )
         throw new RequestError(400, 'invalid_booking');
       fields = { screening, seat, client };
+      if (!available(screening)) throw new RequestError(409, 'show_closed');
       if (simulateFailure && !drills) throw new RequestError(403, 'drill_disabled');
       if (blocked.includes(seat)) throw new RequestError(409, 'seat_taken');
       const ticket = reserve(screening, seat, simulateFailure, mark, owner, race, client);

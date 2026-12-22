@@ -27,7 +27,12 @@ export function StepFilm({ film, change, disabled }: Selector & { film: Film }) 
     </div>
   );
 }
-export function FilmStrip({ index, change, disabled }: Selector & { index: number }) {
+export function FilmStrip({
+  index,
+  change,
+  disabled,
+  times,
+}: Selector & { index: number; times: string[] }) {
   return (
     <div className="wrap programme" role="group" aria-label="Choose a film">
       {films.map((movie, i) => (
@@ -44,7 +49,7 @@ export function FilmStrip({ index, change, disabled }: Selector & { index: numbe
           <span className="programme-copy">
             <strong>{movie.title}</strong>
             <small>
-              {movie.genre} <i /> {movie.time}
+              {movie.genre} <i /> {times[i]}
             </small>
           </span>
           {i === index ? (

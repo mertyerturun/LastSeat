@@ -154,8 +154,9 @@ export function useClub() {
       setReady(true);
     }
   }
-  function store(ticket: Ticket) {
-    if (!account) remember([ticket, ...guests].slice(0, 50));
+  function store(ticket: Ticket | Ticket[]) {
+    if (!account)
+      remember([...(Array.isArray(ticket) ? ticket : [ticket]), ...guests].slice(0, 50));
     else {
       void refresh(account);
       channel.current?.postMessage('ticket');
