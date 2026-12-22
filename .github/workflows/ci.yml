@@ -1,0 +1,32 @@
+name: LastSeat CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and validate configuration
+        run: |
+          npm ci
+          npm run build
+          docker compose config --quiet
+      - name: Test
+        run: node --test
+      - name: Package
+        run: docker compose build app
+      - name: Deploy to temporary runner
+        run: docker compose up --no-build -d --wait --wait-timeout 150
+      - name: Verify tickets, metrics and logs
+        run: npm run verify
+      - name: Show diagnostics on failure
+        if: failure()
+        run: docker compose logs --tail 60
+      - name: Stop runner services
+        if: always()
+        run: docker compose down

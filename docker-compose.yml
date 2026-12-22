@@ -1,0 +1,35 @@
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      LOKI_URL: http://loki:3100
+      DRILLS: "1"
+    volumes: [tickets:/data]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  loki:
+    image: grafana/loki:3.5.7
+    command: ["-config.file=/etc/loki/lastseat.yml"]
+    ports: ["127.0.0.1:3100:3100"]
+    volumes:
+      - ./ops/loki.yml:/etc/loki/lastseat.yml:ro
+  grafana:
+    image: grafana/grafana:12.2.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /boards/lastseat.json
+    volumes:
+      - ./ops/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/boards:/boards:ro
+volumes:
+  tickets: {}

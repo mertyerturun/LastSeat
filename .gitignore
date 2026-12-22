@@ -1,0 +1,12 @@
+*.sqlite*
+.env*
+!.env.example
+node_modules/
+dist/
+public/spline/
+*.log
+*.docx
+*.zip
+.DS_Store
+Thumbs.db
+.gate-tls/

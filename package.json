@@ -1,0 +1,50 @@
+{
+  "name": "lastseat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "tsc --noEmit && vite build && node --check src/server.js && node --check src/telemetry.js && node --check tools/traffic.js && node --check tools/verify.js",
+    "test": "node --test",
+    "traffic": "node tools/traffic.js",
+    "verify": "node tools/verify.js",
+    "dev": "vite",
+    "predev": "node tools/spline-assets.js",
+    "prebuild": "node tools/spline-assets.js",
+    "prestart": "npm run build",
+    "pretest": "npm run build",
+    "wifi": "node tools/wifi.js",
+    "staff": "docker compose exec -T app node src/staff.js",
+    "wifi-cert": "pwsh -NoProfile -File tools/gate-tls.ps1"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@fontsource/anton": "5.3.1",
+    "@splinetool/react-spline": "4.2.0",
+    "@splinetool/runtime": "2.0.258",
+    "clsx": "2.1.1",
+    "jsqr": "^1.4.0",
+    "lucide-react": "1.94.0",
+    "qrcode.react": "4.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.180.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

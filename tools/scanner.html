@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LastSeat · Tarama paneli</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#312953,transparent 62%),#0c0c18;color:#f9f8ff;font:15px system-ui;min-height:100svh}
+main{max-width:480px;margin:auto;padding:22px 18px 36px}header,nav,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header b{font-size:21px;letter-spacing:-1px}header span{color:#bbabff}button,label{cursor:pointer;font:600 14px system-ui;border:0;background:#ffffff12;border-radius:24px;color:inherit;padding:12px 16px;text-align:center}
+h1{font-size:26px;letter-spacing:-1px;margin:24px 0 14px}small{color:#96f4d9;letter-spacing:.06em}
+.frame{background:#090913;position:relative;overflow:hidden;height:clamp(186px,34svh,344px);border-radius:26px;border:1px solid #ffffff24;display:grid;place-items:center}
+video{position:absolute;width:100%;height:100%;object-fit:contain}
+.scope{position:absolute;height:74%;aspect-ratio:1;border-radius:20px;border:2px solid #b9a7ff88;box-shadow:0 0 0 100vmax #08051644;display:grid;place-items:center;pointer-events:none}
+.scope svg{width:62px;color:#cabbff}.live svg{display:none}.live .scope{border-color:#97ffdf}
+nav{margin-top:14px}nav>*{flex:1}#start,#confirm{background:#a693ff;color:#100c20}#confirm{width:100%;background:#90f1cf;margin-top:10px;font-size:16px}
+section{background:linear-gradient(115deg,#ffffff14,#ffffff05);border:1px solid #ffffff22;border-radius:22px;padding:18px;margin-top:18px}
+h2{font-size:21px;margin:0}p{color:#cecde5;line-height:1.5;margin:8px 0;font-size:14px}#notice{color:#d4c9ff}#info{white-space:pre-line}#next{width:100%;margin-top:8px}
+[data-state=valid] h2,[data-state=admitted] h2{color:#96f4d9}[data-state=bad] h2{color:#ffacb7}
+#count{font-size:12px}button:disabled{opacity:.45}
+</style>
+<script defer src="/decoder.js"></script><script defer src="/scanner.js"></script></head>
+<body><main>
+<header><b>Last<span>Seat</span></b><small>GÖREVLİ</small><form action="/logout" method="post"><button>Çıkış yap</button></form></header>
+<div class="bar"><h1>Tarama paneli</h1><small id="count">0 giriş</small></div>
+<div class="frame"><video playsinline muted autoplay></video><div class="scope">
+<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6h13v13H6zM29 6h13v13H29zM6 29h13v13H6zM27 28h8v7h7v8M28 36v6h6M41 27v4"/></svg></div></div>
+<nav><button id="start">Kamerayı aç</button><label for="photo">Fotoğrafla tara</label></nav>
+<input type="file" accept="image/*" capture="environment" id="photo" hidden>
+<p id="notice">QR kodu çerçeveye getir. Görüntüler cihazında kalır.</p>
+<section aria-live="polite"><h2 id="title">Bilet bekleniyor</h2><p id="info">Giriş için her bileti ayrıca onayla.</p>
+<button hidden id="confirm">Girişi onayla</button><button hidden id="next">Sıradaki bilet</button></section>
+</main></body></html>
