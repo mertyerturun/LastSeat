@@ -130,7 +130,7 @@
   position: absolute;
   width: 145%;
   max-width: none;
-  left: 44%;
+  left: 42%;
   top: -22%;
   translate: -50% 0;
   filter: drop-shadow(0 0 7px #d9afff);
@@ -171,6 +171,31 @@
 .weather canvas,
 .atmosphere {
   mix-blend-mode: screen;
+}
+.weather canvas.vehicle {
+  mix-blend-mode: normal;
+  width: 54%;
+  height: 86%;
+  left: 44%;
+  top: 13%;
+  visibility: hidden;
+}
+[data-film='sunward'] .weather canvas.vehicle {
+  height: 93%;
+  top: 7%;
+  left: 43%;
+}
+.teaser .weather canvas.vehicle {
+  width: 90%;
+  left: 5%;
+}
+@media (max-width: 650px) {
+  .hero .weather canvas.vehicle {
+    width: 100%;
+    left: 0;
+    top: 12%;
+    height: 86%;
+  }
 }
 [data-film='nightshift'] .atmosphere {
   background:
