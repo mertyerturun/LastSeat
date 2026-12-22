@@ -11,18 +11,11 @@ import {
   Copy,
   UsersRound,
 } from 'lucide-react';
-import {
-  screening,
-  inventory,
-  runRace,
-  modes,
-  type Inventory,
-  type Result,
-  type Ticket,
-} from '@/lib/cinema';
+import { inventory, runRace, modes, type Inventory, type Result, type Ticket } from '@/lib/cinema';
 import { Pass } from '@/components/ticket';
 import { Perspective } from './perspective';
 import { Replay, savedRaces } from './replay';
+import { filmFor, programme } from '@/lib/films';
 import { recommend } from '@/lib/sightlines';
 
 function Receipt({ r }: { r: Result }) {
@@ -66,12 +59,18 @@ function Receipt({ r }: { r: Result }) {
   );
 }
 export function Booking({
+  screening,
+  busy,
+  setBusy,
   save,
   member,
   favorite,
   ready,
   onChanged,
 }: {
+  screening: string;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   save: (t: Ticket) => void;
   member: string | null;
   favorite?: string | null;
@@ -87,7 +86,8 @@ export function Booking({
   const [notice, notify] = useState('');
   const [stock, setStock] = useState<Inventory>({ taken: [], seats: [] });
   const [seat, choose] = useState('');
-  const [busy, setBusy] = useState(false);
+  const film = filmFor(screening);
+  const [preset, setPreset] = useState(1);
   const [error, fail] = useState(false);
   const [results, finish] = useState<Result[]>([]);
   const open = stock.seats.filter((s) => !stock.taken.includes(s));
@@ -101,7 +101,7 @@ export function Booking({
   async function load() {
     const id = ++version.current;
     try {
-      const data = await inventory();
+      const data = await inventory(screening);
       if (version.current !== id) return;
       setStock(data);
       pick([favorite || 'D6', 'D6', ...data.seats].find((s) => !data.taken.includes(s)) || '');
@@ -115,7 +115,10 @@ export function Booking({
     if (!('BroadcastChannel' in window)) return;
     const bus = new BroadcastChannel('lastseat:' + screening);
     channel.current = bus;
-    return () => bus.close();
+    return () => {
+      channel.current = null;
+      bus.close();
+    };
   }, []);
   useEffect(() => {
     const bus = channel.current;
@@ -124,14 +127,14 @@ export function Booking({
     async function refresh() {
       const check = version.current;
       try {
-        const data = await inventory();
+        const data = await inventory(screening);
         if (!active || check !== version.current) return;
         setStock(data);
         if (!done && seat && data.taken.includes(seat)) {
           pick(
             recommend(
               data.seats.filter((s) => !data.taken.includes(s)),
-              1,
+              preset,
             ) || '',
           );
           notify(seat + ' was just booked in another tab. The map has refreshed.');
@@ -145,13 +148,13 @@ export function Booking({
       active = false;
       bus.onmessage = null;
     };
-  }, [seat, busy, done]);
+  }, [seat, busy, done, preset]);
   async function race() {
     if (busy || !seat) return;
     version.current++;
     setBusy(true);
     const [list] = await Promise.all([
-      runRace(seat, mode, member),
+      runRace(screening, seat, mode, member),
       new Promise((res) => setTimeout(res, document.body.classList.contains('paused') ? 0 : 780)),
     ]);
     const hit = list.find((r) => r.status === 201);
@@ -175,7 +178,7 @@ export function Booking({
       /* in-memory history */
     }
     try {
-      setStock(await inventory());
+      setStock(await inventory(screening));
     } catch {
       fail(true);
     }
@@ -187,8 +190,8 @@ export function Booking({
       <div className="wrap show-strip">
         <span>
           <b />
-          Screen 01 <i />
-          20:30 <i /> 2D · English
+          Screen {film.screen} <i />
+          {film.time} <i /> 2D · English
         </span>
         <a href="#view">
           <ScanEye size={17} /> View from {seat || 'seat'}
@@ -249,7 +252,7 @@ export function Booking({
                 stroke="currentColor"
               />
             </svg>
-            <span>Screen 01</span>
+            <span>Screen {film.screen}</span>
           </div>
           <div className="grid-seats" aria-label="Seat selection">
             {'ABCDEF'.split('').map((row) => (
@@ -371,7 +374,7 @@ export function Booking({
                 id="run"
                 className="pill purple"
                 disabled={busy || !open.length || !ready}
-                onClick={() => (done ? pick(recommend(open, 1)) : race())}
+                onClick={() => (done ? pick(recommend(open, preset)) : race())}
               >
                 {busy ? (
                   <>
@@ -390,14 +393,31 @@ export function Booking({
                 {!busy && <ArrowRight size={19} />}
               </button>
             )}
-            <button className="reset" disabled={busy} onClick={() => location.assign('/')}>
+            <button
+              className="reset"
+              disabled={busy}
+              onClick={() =>
+                location.assign(
+                  '/?screening=' +
+                    programme(crypto.randomUUID().slice(0, 8))[Number(film.screen) - 1],
+                )
+              }
+            >
               <RotateCcw size={15} /> New screening
             </button>
           </div>
         </div>
       </section>
       {races.length > 0 && <Replay key={races[0].list[0]?.id || races[0].time} races={races} />}
-      <Perspective seat={seat || 'D6'} open={open} disabled={busy || error} pick={pick} />
+      <Perspective
+        film={film}
+        preset={preset}
+        setPreset={setPreset}
+        seat={seat || 'D6'}
+        open={open}
+        disabled={busy || error}
+        pick={pick}
+      />
     </>
   );
 }

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { type ClubState, type Member } from '@/lib/account';
 import { achievements } from '@/lib/achievements';
+import { filmFor } from '@/lib/films';
 import { Pass } from './ticket';
 
 const avatars = [Orbit, Bot, Cat, Rocket, Ghost, MoonStar];
@@ -104,7 +105,7 @@ function Access({ club }: { club: ClubState }) {
         </div>
         <div className="art-type">
           <span className="micro">
-            <Sparkles size={14} /> AFTERLIGHT &nbsp; / &nbsp; 01
+            <Sparkles size={14} /> LASTSEAT &nbsp; / &nbsp; MEMBER
           </span>
           <strong>Cinema Club</strong>
           <div className="art-strip">
@@ -375,7 +376,15 @@ function Profile({ club, member: m }: { club: ClubState; member: Member }) {
                 <div>
                   <h3>{name}</h3>
                   <div>
-                    {win ? win.mode + ' · Seat ' + win.seat + ' · ' + date(win.issued) : hint}
+                    {win
+                      ? filmFor(win.screening).title +
+                        ' · ' +
+                        win.mode +
+                        ' · Seat ' +
+                        win.seat +
+                        ' · ' +
+                        date(win.issued)
+                      : hint}
                   </div>
                 </div>
                 {win ? (

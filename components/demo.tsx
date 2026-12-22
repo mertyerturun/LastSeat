@@ -5,6 +5,8 @@ import { SplineScene } from '@/components/ui/splite';
 import { Card } from '@/components/ui/card';
 import { Spotlight } from '@/components/ui/spotlight';
 
+import { StepFilm, Weather } from './films';
+import type { Film } from '@/lib/films';
 const scene = 'https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode';
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -16,7 +18,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-function soundtrack() {
+function soundtrack(film: Film) {
   const ctx = new AudioContext();
   const out = ctx.createGain();
   out.gain.value = 0.14;
@@ -34,7 +36,15 @@ function soundtrack() {
     tone.start(t);
     tone.stop(t + length);
   };
-  [55, 43.65, 65.41, 49].forEach((base, i) => {
+  film.notes.forEach((base, i) => {
+    if (film.id === 'nightshift') {
+      for (let n = 0; n < 16; n++)
+        play(base * (n % 4 === 3 ? 3 : 2), i * 4 + n * 0.25, 0.24, n % 4 === 0 ? 0.52 : 0.23);
+    } else if (film.id === 'sunward') {
+      [4, 5, 6, 8, 10, 8, 6, 5].forEach((tone, n) =>
+        play(base * tone, i * 4 + n * 0.48, 1.25, 0.21),
+      );
+    }
     [1, 2, 3, 4.005, 6, 8].forEach((ratio, k) =>
       play(base * ratio, i * 4 + k * 0.095, 6, 0.5 / (k + 1)),
     );
@@ -46,16 +56,23 @@ function soundtrack() {
   };
 }
 
-const captions = [
-  'The sun vanished 103 years ago.',
-  'One machine kept a memory of daylight.',
-  'Tonight, it wakes up.',
-  'AFTERLIGHT',
-];
-export function SplineSceneBasic() {
+export function SplineSceneBasic({
+  film,
+  change,
+  disabled,
+}: {
+  film: Film;
+  change: (index: number) => void;
+  disabled: boolean;
+}) {
+  const captions = [...film.captions, film.title.toUpperCase()];
   const host = useRef<HTMLDivElement>(null);
   const [app, loaded] = useState<Application>();
-  const [paused, pause] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [paused, pause] = useState(
+    () =>
+      document.body.classList.contains('paused') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const [visible, show] = useState(true);
   const [teaser, setTeaser] = useState(false);
   const [shot, setShot] = useState(0);
@@ -119,7 +136,7 @@ export function SplineSceneBasic() {
   function start() {
     setShot(0);
     mute(false);
-    if (window.AudioContext) sound.current = soundtrack();
+    if (window.AudioContext) sound.current = soundtrack(film);
     setTeaser(true);
   }
   return (
@@ -128,40 +145,46 @@ export function SplineSceneBasic() {
         className={'hero rounded-none ' + (teaser ? 'teaser shot-' + shot : '')}
         role={teaser ? 'dialog' : undefined}
         aria-modal={teaser || undefined}
-        aria-label={teaser ? 'Afterlight teaser' : 'Afterlight'}
+        aria-label={film.title + (teaser ? ' teaser' : '')}
       >
         <div className="universe" aria-hidden>
-          <div className="nebula" />
-          <Spotlight fill="#d5baff" className="opacity-40" />
-          <div className="eclipse">
-            <i />
-            <b />
-          </div>
-          <div className="stars">
-            {Array.from({ length: 44 }, (_, i) => (
-              <i
-                key={i}
-                style={{
-                  left: ((i * 77.13) % 100) + '%',
-                  top: ((i * 57.35) % 91) + '%',
-                  animationDelay: -i * 0.6 + 's',
-                }}
-              />
-            ))}
-          </div>
-          <div className={'android ' + (app ? 'lit' : '')}>
-            <img className="standin" src="/android.png" alt="" />
-            <SceneBoundary>
-              <SplineScene
-                scene={scene}
-                className="h-full w-full"
-                onLoad={(a) => {
-                  a.setGlobalEvents(true);
-                  loaded(a);
-                }}
-              />
-            </SceneBoundary>
-          </div>
+          {film.id === 'afterlight' ? (
+            <>
+              <div className="nebula" />
+              <Spotlight fill="#d5baff" className="opacity-40" />
+              <div className="eclipse">
+                <i />
+                <b />
+              </div>
+              <div className="stars">
+                {Array.from({ length: 44 }, (_, i) => (
+                  <i
+                    key={i}
+                    style={{
+                      left: ((i * 77.13) % 100) + '%',
+                      top: ((i * 57.35) % 91) + '%',
+                      animationDelay: -i * 0.6 + 's',
+                    }}
+                  />
+                ))}
+              </div>
+              <div className={'android ' + (app ? 'lit' : '')}>
+                <img className="standin" src="/android.png" alt="" />
+                <SceneBoundary>
+                  <SplineScene
+                    scene={scene}
+                    className="h-full w-full"
+                    onLoad={(a) => {
+                      a.setGlobalEvents(true);
+                      loaded(a);
+                    }}
+                  />
+                </SceneBoundary>
+              </div>
+            </>
+          ) : (
+            <Weather film={film} running={visible && !paused} />
+          )}
         </div>
         <div className="shade" />
         {teaser ? (
@@ -195,22 +218,19 @@ export function SplineSceneBasic() {
           <div className="wrap film">
             <div className="kicker flex items-center gap-3">
               <span />
-              Now showing
+              Now showing <StepFilm film={film} change={change} disabled={disabled} />
             </div>
-            <h1>Afterlight</h1>
+            <h1 aria-live="polite">{film.title}</h1>
             <div className="meta flex items-center">
-              <b>PG-13</b>2026
+              <b>{film.rating}</b>2026
               <i />
-              Sci-Fi
+              {film.genre}
               <i />
-              1h 48m
+              {film.runtime}
               <i />
               English
             </div>
-            <p>
-              A lone android holds the last memory of sunlight in a world that has forgotten the
-              dawn.
-            </p>
+            <p>{film.description}</p>
             <div className="flex items-center actions">
               <a className="white pill" href="#seats">
                 Choose seat <ArrowDown size={17} />

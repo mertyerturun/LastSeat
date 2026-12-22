@@ -1,10 +1,12 @@
 import { createRoot } from 'react-dom/client';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { CircleHelp, Ticket as Stub, X, ArrowUpRight, Activity, Box } from 'lucide-react';
 import { SplineSceneBasic } from '@/components/demo';
 import { Booking } from '@/components/booking';
 import { Pass } from '@/components/ticket';
-import { screening } from '@/lib/cinema';
+import { initialScreening } from '@/lib/cinema';
+import { films, filmFor, programme } from '@/lib/films';
+import { FilmStrip } from '@/components/films';
 import { useClub } from '@/lib/account';
 import { Club, MemberButton } from '@/components/club';
 import '@fontsource-variable/manrope';
@@ -14,7 +16,26 @@ import './styles/globals.css';
 import './styles/experience.css';
 import './styles/club.css';
 
+import './styles/films.css';
+const shows = programme(initialScreening);
 function App() {
+  const [index, selectFilm] = useState(() => films.indexOf(filmFor(initialScreening)));
+  const [busy, setBusy] = useState(false);
+  const film = films[index],
+    screening = shows[index];
+  useEffect(() => {
+    document.title = 'LastSeat — ' + film.title;
+    document.body.dataset.film = film.id;
+  }, [film]);
+  function switchFilm(next: number) {
+    if (busy) return;
+    history.replaceState(null, '', '/?screening=' + shows[next]);
+    selectFilm(next);
+    window.scrollTo({
+      top: 0,
+      behavior: document.body.classList.contains('paused') ? 'instant' : 'smooth',
+    });
+  }
   const club = useClub();
   const { account, guests: tickets } = club;
   const count = account?.tickets.length ?? tickets.length;
@@ -61,9 +82,13 @@ function App() {
         </nav>
       </header>
       <main id="top">
-        <SplineSceneBasic />
+        <SplineSceneBasic key={film.id} film={film} change={switchFilm} disabled={busy} />
+        <FilmStrip index={index} change={switchFilm} disabled={busy} />
         <Booking
-          key={account?.id || 'guest'}
+          key={screening + ':' + (account?.id || 'guest')}
+          screening={screening}
+          busy={busy}
+          setBusy={setBusy}
           save={club.store}
           member={account?.id ?? null}
           favorite={account?.favorite}
@@ -128,9 +153,9 @@ function App() {
           ) : (
             <>
               <p>
-                Preview a seat in 3D or use the viewing preferences to find a match. Pick Duel for
-                two buyers or Rush for twenty. Rollback simulates a failed payment before the second
-                buyer tries.
+                Choose a film to open its own screening. Try a viewing preference to move to the
+                best available seat in 3D. Pick Duel for two buyers or Rush for twenty. Rollback
+                simulates a failed payment before the second buyer tries.
               </p>
               <p>
                 <b>201 Created</b> means a ticket was issued. <b>409 Conflict</b> means that seat

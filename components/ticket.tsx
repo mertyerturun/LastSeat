@@ -1,21 +1,23 @@
 import { Ticket as Stub } from 'lucide-react';
+import { filmFor } from '@/lib/films';
 import type { Ticket } from '@/lib/cinema';
 export function Pass({ seat, screening, code, buyer }: Ticket) {
+  const film = filmFor(screening);
   const key = code || screening + seat;
   return (
-    <div className={'pass ' + (code ? 'issued' : '')} key={key}>
+    <div data-movie={film.id} className={'pass ' + (code ? 'issued' : '')} key={key}>
       <div className="pass-main">
         <div className="flex items-center gap-2">
           <Stub size={17} strokeWidth={2.4} />{' '}
           {code ? 'Admit one · Buyer ' + buyer : 'Ticket preview'}
         </div>
-        <h3>Afterlight</h3>
+        <h3>{film.title}</h3>
         <div className="flex justify-between facts">
           <span>
-            Screen<b>01</b>
+            Screen<b>{film.screen}</b>
           </span>
           <span>
-            Time<b>20:30</b>
+            Time<b>{film.time}</b>
           </span>
           <span>
             Seat<b>{seat || '—'}</b>

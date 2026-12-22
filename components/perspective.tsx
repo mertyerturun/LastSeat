@@ -13,10 +13,25 @@ import {
 import { geometry, profiles, recommend } from '@/lib/sightlines';
 import type { auditorium } from '@/lib/auditorium';
 
+import type { Film } from '@/lib/films';
 type Room = ReturnType<typeof auditorium>;
-type Props = { seat: string; open: string[]; pick: (code: string) => void; disabled: boolean };
-export function Perspective({ seat, open, pick, disabled }: Props) {
-  const [preset, set] = useState(1);
+type Props = {
+  film: Film;
+  preset: number;
+  setPreset: (preset: number) => void;
+  seat: string;
+  open: string[];
+  pick: (code: string) => void;
+  disabled: boolean;
+};
+export function Perspective({ film, preset, setPreset, seat, open, pick, disabled }: Props) {
+  function choosePreset(i: number) {
+    if (disabled) return;
+    const next = recommend(open, i, seat);
+    if (!next) return;
+    setPreset(i);
+    if (next !== seat) pick(next);
+  }
   const [lit, light] = useState(false);
   const [large, expand] = useState(false);
   const [status, state] = useState<'loading' | 'ready' | 'fallback'>('loading');
@@ -50,7 +65,7 @@ export function Perspective({ seat, open, pick, disabled }: Props) {
         try {
           const { auditorium } = await import('@/lib/auditorium');
           if (!live) return;
-          room.current = auditorium(canvas, current.current);
+          room.current = auditorium(canvas, current.current, film);
           room.current.lights(false);
           state('ready');
         } catch {
@@ -87,7 +102,7 @@ export function Perspective({ seat, open, pick, disabled }: Props) {
     <section className="wrap perspective" id="view">
       <div className="overline">
         <span />
-        Screen 01 · Virtual auditorium
+        Screen {film.screen} · {film.title}
       </div>
       <div className="feature-title">
         <h2>From your seat</h2>
@@ -169,13 +184,19 @@ export function Perspective({ seat, open, pick, disabled }: Props) {
           <h3>Find your sweet spot</h3>
           <div className="switches">
             {profiles.map((p, i) => (
-              <button key={p.title} aria-pressed={preset === i} onClick={() => set(i)}>
+              <button
+                key={p.title}
+                aria-pressed={preset === i}
+                disabled={disabled || !open.length}
+                onClick={() => choosePreset(i)}
+              >
                 {p.title}
               </button>
             ))}
           </div>
           <p>{profiles[preset].description}</p>
-          <div className="reading">
+          <div className="reading" aria-live="polite" aria-atomic="true" key={seat}>
+            <span className="sr-only">Seat {seat}</span>
             <div>
               <b>{pos.distance.toFixed(1)} m</b>To screen
             </div>
@@ -186,18 +207,18 @@ export function Perspective({ seat, open, pick, disabled }: Props) {
               <b>{pos.offset.toFixed(0)}°</b>Off center
             </div>
           </div>
-          <button
-            className="pill glass"
-            disabled={disabled || !best || best === seat}
-            onClick={() => pick(best)}
-          >
-            <Sparkles size={16} />
-            {!best
-              ? 'Sold out'
-              : best === seat
-                ? 'Best match · ' + seat
-                : 'Select best match · ' + best}
-          </button>
+          {best && best === seat ? (
+            <a className="pill glass" href="#seats">
+              <Sparkles size={16} />
+              Best match · {seat}
+              <ArrowUp size={15} />
+            </a>
+          ) : (
+            <button className="pill glass" disabled={disabled || !best} onClick={() => pick(best)}>
+              <Sparkles size={16} />
+              {!best ? 'Sold out' : 'Select best match · ' + best}
+            </button>
+          )}
           <small>
             Model estimates · Targets {profiles[preset].target}° and favors central seats.
           </small>

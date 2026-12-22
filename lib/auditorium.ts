@@ -2,7 +2,11 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { geometry, rows, width } from './sightlines';
 
-export function auditorium(canvas: HTMLCanvasElement, initial: string) {
+import type { Film } from './films';
+export function auditorium(canvas: HTMLCanvasElement, initial: string, movie: Film) {
+  const classic = movie.id === 'afterlight';
+  const night = movie.id === 'nightshift';
+  const accent = new T.Color(movie.accent).getHex();
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -22,13 +26,13 @@ export function auditorium(canvas: HTMLCanvasElement, initial: string) {
   const textures: T.Texture[] = [];
   const matte = (color: number) => new T.MeshStandardMaterial({ color, roughness: 0.77 });
   const glow = (color: number) => new T.MeshBasicMaterial({ color });
-  const velvet = matte(0x9f1644),
-    trim = matte(0xea436a),
+  const velvet = matte(night ? 0x13506b : classic ? 0x9f1644 : 0xbd4722),
+    trim = matte(night ? 0x47cfe1 : classic ? 0xea436a : 0xee8833),
     dark = matte(0x1d1526),
     cloth = matte(0x3b294b),
     carpet = matte(0x281725);
   const led = glow(0xffab68),
-    violet = glow(0xad84ff),
+    violet = glow(classic ? 0xad84ff : accent),
     white = glow(0xffe2b9);
   const box = new T.BoxGeometry();
   const groups = new Map<T.Material, Map<T.BufferGeometry, T.Matrix4[]>>();
@@ -144,30 +148,38 @@ export function auditorium(canvas: HTMLCanvasElement, initial: string) {
     if (!alive) return;
     ctx.fillStyle = '#211349';
     ctx.fillRect(0, 0, 1536, 648);
-    if (sky.naturalWidth) ctx.drawImage(sky, 0, 0, 2100, 750);
-    const light = ctx.createRadialGradient(1070, 320, 55, 1070, 320, 380);
-    light.addColorStop(0, '#dbc5ff77');
-    light.addColorStop(0.68, '#daa9ff38');
-    light.addColorStop(0.71, '#ffffff');
-    light.addColorStop(0.75, '#c18dff59');
-    light.addColorStop(1, '#bc81ff00');
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, 1536, 648);
-    if (robot.naturalWidth) ctx.drawImage(robot, 532, -82, 1070, 866);
+    if (sky.naturalWidth) ctx.drawImage(sky, 0, 0, classic ? 2100 : 1536, classic ? 750 : 648);
+    if (classic) {
+      const light = ctx.createRadialGradient(1070, 320, 55, 1070, 320, 380);
+      light.addColorStop(0, '#dbc5ff77');
+      light.addColorStop(0.68, '#daa9ff38');
+      light.addColorStop(0.71, '#ffffff');
+      light.addColorStop(0.75, '#c18dff59');
+      light.addColorStop(1, '#bc81ff00');
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, 1536, 648);
+      if (robot.naturalWidth) ctx.drawImage(robot, 532, -82, 1070, 866);
+    } else {
+      const shade = ctx.createLinearGradient(0, 0, 1050, 0);
+      shade.addColorStop(0, '#080611fa');
+      shade.addColorStop(1, '#09090e00');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, 1050, 648);
+    }
     ctx.fillStyle = '#fff';
     ctx.font = '148px Anton, sans-serif';
-    ctx.fillText('AFTERLIGHT', 105, 381, 665);
+    ctx.fillText(movie.title.toUpperCase(), 105, 381, 665);
     ctx.font = 'bold 21px sans-serif';
-    ctx.fillStyle = '#dbc8ff';
+    ctx.fillStyle = movie.accent;
     ctx.fillText('A   L A S T S E A T   O R I G I N A L', 111, 215);
     texture.needsUpdate = true;
     render();
   }
   sky.onload = robot.onload = poster;
-  sky.src = '/horizon.webp';
-  robot.src = '/android.png';
+  sky.src = movie.art;
+  if (classic) robot.src = '/android.png';
   const ambient = new T.HemisphereLight(0xffd1ee, 0x644360, 0.55);
-  const rim = new T.DirectionalLight(0xcfaeff, 1.95);
+  const rim = new T.DirectionalLight(classic ? 0xcfaeff : accent, 1.95);
   rim.position.set(-1, 4, -5);
   const top = new T.DirectionalLight(0xffc7a6, 0.43);
   top.position.set(3, 4, 1);

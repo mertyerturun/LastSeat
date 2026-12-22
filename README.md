@@ -23,6 +23,22 @@ docker compose up --build -d --wait
 
 The stack binds to loopback. Grafana permits local viewers without a login and the simulation can deliberately reject a payment. Keep this setup local. Cinema Club accounts are local. Films and payments are fictional.
 
+## Three screenings
+
+Use the arrows on the poster or select a film below it. Each film has a 16-second teaser with a different Web Audio score. Switching films changes the poster, auditorium lighting, projection, inventory and ticket. Pause the poster to stop motion or enable reduced motion in your system settings.
+
+| Film | Screen | Start | Preview |
+| --- | --- | --- | --- |
+| Afterlight | 01 | 20:30 | [Interactive android](docs/desktop.png) |
+| Nightshift | 02 | 22:45 | [Neon rain](docs/nightshift.png) · [Auditorium](docs/screen-02.png) |
+| Sunward | 03 | 17:15 | [Sunset flight](docs/sunward.png) · [Auditorium](docs/screen-03.png) |
+
+![Nightshift with rain and neon lighting](docs/nightshift.png)
+
+Try booking D6 on two different screens. Return to the original film and D6 stays booked. The [catalogue](lib/films.ts) keeps existing Afterlight keys unchanged and reserves the suffixes `-ls02` and `-ls03` for the other two screens. The existing SQLite key enforces one ticket per seat per screening. **Share screening** copies the current film and seat inventory. **New screening** keeps the film and starts a fresh programme.
+
+![Sunward in the third auditorium](docs/screen-03.png)
+
 ## Cinema Club
 
 [Sign in](http://127.0.0.1:8080/#login) · [Register](http://127.0.0.1:8080/#register) · [Member tickets](docs/wallet.png) · [Mobile profile](docs/profile-mobile.png)
@@ -47,6 +63,8 @@ Use a demo-only password of 12–128 characters. Usernames accept 3–24 ASCII l
 
 ## Try the auditorium
 
+Select **Immersive**, **Balanced** or **Relaxed** once to move the camera, highlight the suggested seat and update its ticket preview and measurements. No sale happens until you run the race. With a fresh map the measured horizontal angles are about 78°, 52° and 42°. Symmetric seats can share readings, and limited availability can produce the same recommendation twice. [View the measurements](docs/viewing-preferences.png).
+
 ![Looking toward the screen from D6](docs/auditorium.png)
 
 Use the arrows to move between open seats, drag to turn your head and try the house lights or wide view. The Three.js room loads near the viewport. It renders on camera, lighting, texture or size changes. Seat selection and estimates still work when WebGL is unavailable.
@@ -63,7 +81,7 @@ Use the arrows to move between open seats, drag to turn your head and try the ho
 
 ![One failed payment before the next buyer commits](docs/replay.png)
 
-The API timestamps the database steps with the Node process clock. **Replay this race** orders them and spaces them evenly for playback. The offset above the timeline shows actual elapsed milliseconds since the first recorded lock. Browser round-trip times include network overhead. Select a step to open its request ID in Grafana. Replay shows up to eight races and never resends a booking. Guest replays stay in tab storage per screening. Member replays stay in memory until reload or sign-out. The ticket archive persists independently.
+The API timestamps the database steps with the Node process clock. **Replay this race** orders them and spaces them evenly for playback. The offset above the timeline shows actual elapsed milliseconds since the first recorded lock. Browser round-trip times include network overhead. Select a step to open its request ID in Grafana. Replay shows up to eight races and never resends a booking. Guest replays stay in tab storage per screening. Member replays stay in memory until you change screenings, reload or sign out. The ticket archive persists independently.
 
 ## Check the claim
 
@@ -137,6 +155,6 @@ The project uses React, TypeScript and Tailwind CSS 4 with the Vite plugin. [com
 
 ## Film and interaction
 
-*Afterlight* is fictional. [The hero](components/demo.tsx) combines a procedural mountain panorama, CSS lighting and the [supplied Spline robot scene](https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode). The 16-second teaser uses a synthesized Web Audio score. Playback starts on demand. Use Escape to exit, or the pause control to stop the poster animation.
+All three films are fictional. Nightshift and Sunward use [generated artwork](docs/poster-prompts.md) with procedural Canvas and CSS effects. [The hero](components/demo.tsx) combines a procedural mountain panorama, CSS lighting and the [supplied Spline robot scene](https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode). Afterlight uses an interactive Spline scene. Playback starts on demand. Use Escape to exit, or the pause control to stop the poster animation.
 
 The live robot requires access to prod.spline.design and a compatible graphics context. A still frame from the same scene is available locally during loading or if rendering fails. Booking remains independent of the scene. The runtime's WASM helpers, Anton, Space Grotesk and Manrope fonts are bundled locally. UI icons are from Lucide.

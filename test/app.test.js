@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { application } from '../src/server.js';
+import { filmFor, films, programme } from '../lib/films.ts';
 import { geometry, recommend } from '../lib/sightlines.ts';
 
 async function setup(t, options = {}) {
@@ -119,4 +120,31 @@ test('sightlines respect symmetry, preferences and inventory', () => {
   assert.equal(recommend(open, 2), 'F5');
   assert.equal(recommend(['D5'], 1, 'D6'), 'D5');
   assert.equal(recommend([], 0), undefined);
+});
+test('switching screens preserves legacy links and separates inventory by film', async (t) => {
+  const { book } = await setup(t);
+  const shows = programme('876de934');
+  assert.equal(shows[0], '876de934');
+  assert.equal(filmFor('old-show').title, 'Afterlight');
+  assert.deepEqual(shows.map(filmFor), films);
+  for (const screening of shows) {
+    assert.deepEqual(programme(screening), shows);
+    assert.equal((await book({ screening })).status, 201);
+    assert.equal((await book({ screening })).status, 409);
+  }
+});
+test('each viewing preference selects an available seat with matching readings', () => {
+  const open = ['A5', 'D5', 'D6', 'F5'];
+  let seat = 'D6';
+  const readings = [0, 1, 2].map((preset) => {
+    seat = recommend(open, preset, seat);
+    const { distance, angle, offset } = geometry(seat);
+    return [seat, distance.toFixed(1), Math.round(angle), Math.round(offset)];
+  });
+  assert.deepEqual(readings, [
+    ['A5', '6.9', 78, 8],
+    ['D5', '11.0', 52, 5],
+    ['F5', '13.9', 42, 4],
+  ]);
+  assert.equal(recommend(['F5'], 0, 'D6'), 'F5');
 });

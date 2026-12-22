@@ -5,7 +5,7 @@ if (!key || !/^[a-z0-9-]{1,48}$/.test(key)) {
   url.searchParams.set('screening', key);
   history.replaceState(null, '', url);
 }
-export const screening = key;
+export const initialScreening = key;
 export type Inventory = { seats: string[]; taken: string[] };
 export interface Result {
   error?: string;
@@ -17,12 +17,13 @@ export interface Result {
   events?: { step: string; at: number }[];
 }
 export type Ticket = { seat: string; screening: string; code: string; buyer: string };
-export async function inventory(): Promise<Inventory> {
+export async function inventory(screening: string): Promise<Inventory> {
   const r = await fetch('/api/seats?screening=' + screening, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw Error('Inventory unavailable');
   return r.json();
 }
 export async function book(
+  screening: string,
   seat: string,
   client: string,
   simulateFailure = false,
@@ -52,6 +53,7 @@ export const modes = [
   },
 ];
 export async function runRace(
+  screening: string,
   seat: string,
   mode: number,
   member: string | null,
@@ -59,7 +61,7 @@ export async function runRace(
   const race = crypto.randomUUID();
   const attempt = async (client: string, drill = false) => {
     try {
-      return await book(seat, client, drill, member, race);
+      return await book(screening, seat, client, drill, member, race);
     } catch {
       return { client, status: 0, id: '', ms: '' };
     }

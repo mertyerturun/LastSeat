@@ -1,0 +1,421 @@
+/* Now showing */
+[data-film='nightshift'],
+[data-movie='nightshift'] {
+  --primary: #74e7fa;
+  --ink: #153343;
+  --paper: #b1eff9;
+}
+[data-film='sunward'],
+[data-movie='sunward'] {
+  --primary: #ffcb86;
+  --ink: #42271c;
+  --paper: #ffdbab;
+}
+[data-movie='afterlight'] {
+  --primary: #d1b9ff;
+  --ink: #2a1d3f;
+}
+.film-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
+}
+.film-step span {
+  letter-spacing: 1px;
+  color: #f9f6ff;
+  font: 600 12px var(--display);
+  background: none;
+  box-shadow: none;
+  height: auto;
+  width: auto;
+}
+.film-step button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #ffffff45;
+  display: grid;
+  place-items: center;
+  background: #15142477;
+  color: white;
+}
+.film-step button:hover {
+  background: #ffffff35;
+}
+.programme {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 8px 0 10px;
+}
+.programme button {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #121219;
+  border: 1px solid #ffffff20;
+  border-radius: 16px;
+  height: 83px;
+  text-align: left;
+  padding-right: 20px;
+}
+.programme button:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+.programme button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: linear-gradient(120deg, #111018, var(--ink));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--primary) 9%, transparent);
+}
+.programme-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.programme strong {
+  font: 700 21px var(--display);
+  letter-spacing: -0.7px;
+}
+.programme small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #c3c0ce;
+}
+.programme small i {
+  height: 3px;
+  width: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.programme button > svg,
+.film-check {
+  margin-left: auto;
+  flex: none;
+}
+.programme button > svg {
+  color: #9995a9;
+}
+.film-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: #161320;
+}
+.film-check svg {
+  stroke-width: 3;
+}
+.mini-scene {
+  width: 35%;
+  height: 100%;
+  background-size: cover;
+  background-position: 83% center;
+  mask-image: linear-gradient(90deg, black 65%, transparent);
+  position: relative;
+  overflow: hidden;
+}
+[data-movie='afterlight'] .mini-scene {
+  background-position: center;
+}
+.mini-scene img {
+  position: absolute;
+  width: 145%;
+  max-width: none;
+  left: 44%;
+  top: -22%;
+  translate: -50% 0;
+  filter: drop-shadow(0 0 7px #d9afff);
+}
+[data-movie='sunward'] .mini-scene {
+  background-position: 73% center;
+}
+.film h1,
+.programme-copy,
+.reading b {
+  animation: film-arrive 0.5s ease-out;
+}
+@keyframes film-arrive {
+  from {
+    opacity: 0.15;
+    transform: translateY(5px);
+  }
+}
+.guide .reading b {
+  font-variant-numeric: tabular-nums;
+}
+.guide a.glass:hover {
+  border-color: var(--primary);
+}
+.weather,
+.atmosphere,
+.weather canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.weather {
+  background-position: 68% 50%;
+  background-size: cover;
+}
+.weather canvas,
+.atmosphere {
+  mix-blend-mode: screen;
+}
+[data-film='nightshift'] .atmosphere {
+  background:
+    radial-gradient(ellipse at 81% 54%, #ff0a2752, transparent 19%),
+    radial-gradient(ellipse at 78% 82%, #fa15333d, transparent 18%);
+  animation: tail-lights 4.8s ease-in-out infinite;
+}
+@keyframes tail-lights {
+  0%,
+  45%,
+  65%,
+  100% {
+    opacity: 0.32;
+  }
+  55%,
+  74% {
+    opacity: 1;
+  }
+}
+[data-film='sunward'] .atmosphere {
+  background: repeating-conic-gradient(
+    from 206deg at 88% 38%,
+    transparent 0deg,
+    #fff8c536 6deg,
+    transparent 10deg,
+    transparent 19deg
+  );
+  animation: sun-rays 9s ease-in-out alternate infinite;
+  transform-origin: 88% 38%;
+  mask-image: radial-gradient(ellipse at 88% 38%, black, transparent 63%);
+}
+@keyframes sun-rays {
+  from {
+    opacity: 0.38;
+    transform: rotate(-6deg);
+  }
+  to {
+    opacity: 0.95;
+    transform: rotate(5deg);
+  }
+}
+[data-film='sunward'] .hero:not(.teaser) .weather {
+  background-position: 67% center;
+}
+[data-film='sunward'] .hero:not(.teaser) .shade {
+  background:
+    linear-gradient(0deg, var(--background), transparent 31%),
+    linear-gradient(90deg, #110e18fa 0%, #170f20ca 28%, transparent 62%),
+    linear-gradient(180deg, #100916ce, transparent 25%);
+}
+[data-film='nightshift'] .hero:not(.teaser) .shade {
+  background:
+    linear-gradient(0deg, var(--background), transparent 25%),
+    linear-gradient(90deg, #030d17fc, #04101bd1 30%, transparent 61%),
+    linear-gradient(180deg, #010817db, transparent 26%);
+}
+.teaser:has(.weather) .universe {
+  transform-origin: 68% 45%;
+}
+:is([data-film='sunward'], [data-film='nightshift']) .kicker {
+  color: var(--primary);
+}
+:is([data-film='sunward'], [data-film='nightshift']) .kicker > span {
+  background: var(--primary);
+  box-shadow: 0 0 12px var(--primary);
+}
+:is([data-film='sunward'], [data-film='nightshift']) h1 {
+  background-image: linear-gradient(175deg, #fff 29%, var(--paper));
+  letter-spacing: -0.01em;
+}
+:is([data-film='sunward'], [data-film='nightshift']) .film p {
+  color: #ebe7ed;
+  text-shadow: 0 1px 6px #09090d;
+}
+:is([data-film='sunward'], [data-film='nightshift']) :is(.purple, .member-button, .white:hover) {
+  background: linear-gradient(100deg, var(--paper), var(--primary));
+}
+:is([data-film='sunward'], [data-film='nightshift'])
+  :is(.show-strip button, .show-strip a, .feature-title a, .see-replay, .room-link svg) {
+  color: var(--primary);
+}
+:is([data-film='sunward'], [data-film='nightshift'])
+  :is(.switches button[aria-pressed='true'], .guide .glass) {
+  background: var(--ink);
+  border-color: color-mix(in srgb, var(--primary) 33%, transparent);
+  color: var(--paper);
+}
+.pass:is([data-movie='sunward'], [data-movie='nightshift']) {
+  color: var(--ink);
+  background: linear-gradient(125deg, #fff, var(--paper) 51%, var(--primary));
+}
+@media (max-width: 1000px) {
+  .programme {
+    gap: 10px;
+  }
+  .programme button {
+    gap: 10px;
+    padding-right: 12px;
+    height: 74px;
+  }
+  .programme strong {
+    font-size: 18px;
+  }
+  .programme small {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .mini-scene {
+    width: 32%;
+  }
+  .mini-scene img {
+    width: 170%;
+    top: -6%;
+  }
+  .film-check {
+    height: 18px;
+    width: 18px;
+  }
+}
+@media (max-width: 820px) {
+  .programme button {
+    padding-right: 6px;
+    gap: 5px;
+  }
+  .programme button > svg,
+  .programme .film-check {
+    display: none;
+  }
+  .programme .mini-scene {
+    width: 39%;
+  }
+}
+@media (max-width: 650px) {
+  .programme {
+    gap: 8px;
+    padding: 12px 0 6px;
+  }
+  .programme button {
+    height: 94px;
+    display: block;
+    padding: 0;
+  }
+  .programme .mini-scene {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    mask-image: linear-gradient(black 35%, transparent 81%);
+    z-index: -1;
+    background-size: auto 83%;
+    background-repeat: no-repeat;
+    background-position: 75% 0;
+  }
+  .mini-scene img {
+    width: 123px;
+    left: 50%;
+    top: -10px;
+  }
+  .programme-copy {
+    position: absolute;
+    inset: auto 0 8px;
+    text-align: center;
+  }
+  .programme strong {
+    font-size: clamp(14px, 4vw, 17px);
+    letter-spacing: -0.5px;
+  }
+  .programme small {
+    display: none;
+  }
+  .film-step {
+    gap: 6px;
+    margin-left: 1px;
+  }
+  .film-step span {
+    font-size: 11px;
+  }
+  .hero:not(.teaser) .weather {
+    height: 60%;
+    background-position: 72% 50%;
+    mask-image: linear-gradient(black 78%, transparent);
+  }
+  [data-film='sunward'] .hero:not(.teaser) .weather {
+    background-position: 78% 50%;
+  }
+  [data-film]:is([data-film='sunward'], [data-film='nightshift']) .hero:not(.teaser) .shade {
+    background: linear-gradient(
+      0deg,
+      var(--background) 35%,
+      transparent 55%,
+      transparent 77%,
+      #060615ed
+    );
+  }
+  .teaser .weather {
+    background-position: 68% center;
+  }
+  .hero .film h1 {
+    margin-top: 8px;
+  }
+}
+
+:is([data-film='nightshift'], [data-film='sunward']) :is(.overline, .screen svg) {
+  color: var(--primary);
+}
+:is([data-film='nightshift'], [data-film='sunward']) .screen svg {
+  filter: drop-shadow(0 1px 6px var(--primary));
+}
+:is([data-film='nightshift'], [data-film='sunward']) .screen:before {
+  background: radial-gradient(
+    ellipse 69% 79% at 50% 0,
+    color-mix(in srgb, var(--primary) 24%, transparent),
+    transparent 84%
+  );
+}
+:is([data-film='nightshift'], [data-film='sunward'])
+  :is(.overline span, .key .picked, .row button.picked:before) {
+  background: var(--primary);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--primary) 46%, transparent);
+}
+:is([data-film='nightshift'], [data-film='sunward']) .row button.picked:after {
+  border-color: var(--paper);
+}
+@media (max-width: 380px) {
+  .kicker,
+  .film-step {
+    white-space: nowrap;
+    gap: 5px;
+  }
+  .film-step {
+    margin-left: 4px;
+  }
+  .film-step span {
+    font-size: 10px;
+  }
+  .kicker {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film h1,
+  .reading b,
+  .programme-copy,
+  .atmosphere {
+    animation: none !important;
+  }
+}
