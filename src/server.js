@@ -86,18 +86,25 @@ export function application({
     'INSERT INTO tickets VALUES(?,?,?) ON CONFLICT(screening,seat) DO NOTHING',
   );
   const signals = telemetry(loki, output);
-  function reserve(screening, seat, fault) {
+  function reserve(screening, seat, fault, mark) {
     const ticket = randomUUID();
     // A single writer decides the winner. Never read availability before the insert.
     db.exec('BEGIN IMMEDIATE');
     try {
+      mark('Lock');
       const result = claim.run(screening, seat, ticket);
+      mark(result.changes ? 'Insert' : 'Conflict');
       if (!result.changes) throw new RequestError(409, 'seat_taken');
-      if (fault) throw new RequestError(503, 'payment_drill');
+      if (fault) {
+        mark('Payment failed');
+        throw new RequestError(503, 'payment_drill');
+      }
       db.exec('COMMIT');
+      mark('Commit');
       return ticket;
     } catch (error) {
       db.exec('ROLLBACK');
+      mark('Rollback');
       throw error;
     }
   }
@@ -106,6 +113,10 @@ export function application({
       start = performance.now();
     let route = 'other',
       fields = {};
+    const events = [];
+    function mark(step) {
+      events.push({ step, at: performance.now() });
+    }
     res.setHeader('X-Request-Id', id);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -122,7 +133,7 @@ export function application({
           ms: +(1000 * duration).toFixed(3),
         });
       res.writeHead(status, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ id, ...data }));
+      res.end(JSON.stringify({ id, ...data, ...(events.length ? { events } : {}) }));
     }
     try {
       const url = new URL(req.url, 'http://localhost');
@@ -165,14 +176,15 @@ export function application({
       if (
         !validShow(screening) ||
         !seats.includes(seat) ||
-        !['A', 'B'].includes(client) ||
+        typeof client !== 'string' ||
+        !/^(?:A|B|P(?:0[1-9]|1\d|20))$/.test(client) ||
         typeof simulateFailure !== 'boolean'
       )
         throw new RequestError(400, 'invalid_booking');
       fields = { screening, seat, client };
       if (simulateFailure && !drills) throw new RequestError(403, 'drill_disabled');
       if (blocked.includes(seat)) throw new RequestError(409, 'seat_taken');
-      const ticket = reserve(screening, seat, simulateFailure);
+      const ticket = reserve(screening, seat, simulateFailure, mark);
       return reply(201, 'ticket_issued', { screening, seat, client, ticket });
     } catch (e) {
       const status = e.status || (route === '/health' ? 503 : 500);

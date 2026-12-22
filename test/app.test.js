@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { application } from '../src/server.js';
+import { geometry, recommend } from '../lib/sightlines.ts';
 
 async function setup(t, options = {}) {
   const logs = [];
@@ -85,4 +86,37 @@ test('conflicts are warnings and identities stay out of metrics', async (t) => {
   assert.match(metrics, /status="409"} 1/);
   assert.match(metrics, /duration_seconds_count 2/);
   assert.ok(!metrics.includes(logs[0].id) && !metrics.includes('demo'));
+});
+test('server events distinguish a rolled-back payment, a sale and a duplicate', async (t) => {
+  const { book } = await setup(t, { drills: true });
+  const eventLists = [];
+  for (const extra of [{ simulateFailure: true }, { client: 'P01' }, { client: 'P20' }]) {
+    const data = await (await book(extra)).json();
+    eventLists.push(data.events);
+  }
+  assert.deepEqual(
+    eventLists.map((list) => list.map((e) => e.step)),
+    [
+      ['Lock', 'Insert', 'Payment failed', 'Rollback'],
+      ['Lock', 'Insert', 'Commit'],
+      ['Lock', 'Conflict', 'Rollback'],
+    ],
+  );
+  const times = eventLists.flat().map((e) => e.at);
+  assert.ok(times.every(Number.isFinite));
+  assert.deepEqual(
+    times,
+    times.toSorted((a, b) => a - b),
+  );
+  assert.equal((await book({ client: 'P21' })).status, 400);
+});
+test('sightlines respect symmetry, preferences and inventory', () => {
+  const open = ['A5', 'A6', 'D5', 'D6', 'F5', 'E10'];
+  assert.equal(geometry('D5').angle, geometry('D6').angle);
+  assert.ok(geometry('A5').angle > geometry('F5').angle);
+  assert.equal(recommend(open, 0), 'A5');
+  assert.equal(recommend(open, 1, 'D6'), 'D6');
+  assert.equal(recommend(open, 2), 'F5');
+  assert.equal(recommend(['D5'], 1, 'D6'), 'D5');
+  assert.equal(recommend([], 0), undefined);
 });

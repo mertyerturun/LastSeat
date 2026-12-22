@@ -13,6 +13,7 @@ export interface Result {
   status: number;
   ms: string;
   ticket?: string;
+  events?: { step: string; at: number }[];
 }
 export type Ticket = { seat: string; screening: string; code: string; buyer: string };
 export async function inventory(): Promise<Inventory> {
@@ -20,12 +21,12 @@ export async function inventory(): Promise<Inventory> {
   if (!r.ok) throw Error('Inventory unavailable');
   return r.json();
 }
-export async function book(seat: string, client: string): Promise<Result> {
+export async function book(seat: string, client: string, simulateFailure = false): Promise<Result> {
   const start = performance.now();
   const r = await fetch('/api/bookings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ seat, client, screening }),
+    body: JSON.stringify({ seat, client, screening, simulateFailure }),
     signal: AbortSignal.timeout(7500),
   });
   return {
@@ -34,6 +35,32 @@ export async function book(seat: string, client: string): Promise<Result> {
     status: r.status,
     ms: (performance.now() - start).toFixed(1),
   };
+}
+export const modes = [
+  { name: 'Duel', hint: 'Two buyers race for a single seat. Only one transaction can commit.' },
+  { name: 'Rush', hint: 'Send 20 requests at once. Watch one ticket survive the rush.' },
+  {
+    name: 'Rollback',
+    hint: 'A simulated payment fails for A. Buyer B tries the same seat after the rollback.',
+  },
+];
+export async function runRace(seat: string, mode: number): Promise<Result[]> {
+  const attempt = async (client: string, drill = false) => {
+    try {
+      return await book(seat, client, drill);
+    } catch {
+      return { client, status: 0, id: '', ms: '' };
+    }
+  };
+  if (mode === 2) {
+    const a = await attempt('A', true);
+    return a.status === 503 ? [a, await attempt('B')] : [a];
+  }
+  const clients =
+    mode === 1
+      ? Array.from({ length: 20 }, (_, i) => 'P' + String(i + 1).padStart(2, '0'))
+      : ['A', 'B'];
+  return Promise.all(clients.map((c) => attempt(c)));
 }
 export function historyList(): Ticket[] {
   try {

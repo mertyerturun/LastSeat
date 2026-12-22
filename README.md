@@ -1,8 +1,8 @@
 # LastSeat
 
-**Two buyers. One seat. Which request gets the ticket?**
+**Twenty buyers. One seat. Which request gets the ticket?**
 
-LastSeat is an interactive cinema booking lab. Watch a short sci-fi teaser, choose a seat and start two competing HTTP requests. Follow the winner from a SQLite transaction to a digital ticket, then paste the losing request ID into Grafana to find the conflict.
+LastSeat is an interactive cinema booking lab. Look around a 3D theater, pick a seat and send competing HTTP requests. Replay the SQLite transactions and follow one request into Grafana.
 
 ![LastSeat booking a seat in Afterlight](docs/demo.gif)
 
@@ -19,9 +19,29 @@ docker compose up --build -d --wait
 1. Open [LastSeat](http://127.0.0.1:8080/), click **Choose seat** and try **Race for D6**. Expand a response to copy its ID and inspect the round-trip time. **My tickets** lists the latest 50 wins in this tab.
 2. Open the [Grafana dashboard](http://127.0.0.1:3000/d/lastseat/lastseat). Allow at least two 5-second scrapes for rates. Loki may need another minute on first start.
 3. Choose **warning** under Level. Paste the 409 request ID into Search and press Enter. Clear Search before looking for another event.
-4. Open the same screening URL in another tab to compete over the same inventory. **New screening** creates a different namespace. Reload a tab to refresh its inventory.
+4. Open **Share screening** in a second tab using the copied URL. Tabs on the same browser origin use BroadcastChannel to trigger a fresh inventory read after a sale. Other browsers need a reload. **New screening** creates a separate inventory.
 
 The stack binds to loopback. Grafana permits local viewers without a login and the simulation can deliberately reject a payment. Keep this setup local. No accounts, real payments or real film data are involved.
+
+## Try the auditorium
+
+![Looking toward the screen from D6](docs/auditorium.png)
+
+Use the arrows to move between open seats, drag to turn your head and try the house lights or wide view. The Three.js room loads near the viewport. It renders on camera, lighting, texture or size changes. Seat selection and estimates still work when WebGL is unavailable.
+
+[The sightline model](lib/sightlines.ts) ranks each open seat by its absolute difference from the preferred horizontal screen angle plus 1.3 times the off-center angle. Lower scores win. The preference targets are 76°, 52° and 42°. These are design choices for a fictional hall with a 10.6 m screen.
+
+## Replay a race
+
+| Mode | Requests | Expected outcome on a fresh seat |
+| --- | --- | --- |
+| Duel | A and B in parallel | One 201, one 409 |
+| Rush | P01 through P20 in parallel | One 201, nineteen 409s |
+| Rollback | A with a payment drill, then B after HTTP 503 | A rolls back, B commits |
+
+![One failed payment before the next buyer commits](docs/replay.png)
+
+The API timestamps the database steps with the Node process clock. **Replay this race** orders them and spaces them evenly for playback. The offset above the timeline shows actual elapsed milliseconds since the first recorded lock. Browser round-trip times include network overhead. Select a step to open its request ID in Grafana. Replay reads up to eight races saved per screening in the current tab and never resends a booking.
 
 ## Check the claim
 
@@ -62,7 +82,7 @@ The primary key covers the screening and seat. A successful insert commits and r
 | --- | --- | --- |
 | GET | [`/health`](http://127.0.0.1:8080/health) | Reads from the ticket table and reports readiness. |
 | GET | [`/api/seats?screening=demo`](http://127.0.0.1:8080/api/seats?screening=demo) | Returns 60 seat codes and the occupied subset, including 19 preset seats. |
-| POST | `/api/bookings` | Accepts JSON such as `{"screening":"demo","seat":"D6","client":"A"}`. The second client is B. Add `"simulateFailure":true` to try the rollback on a free seat. |
+| POST | `/api/bookings` | Accepts JSON such as `{"screening":"demo","seat":"D6","client":"A"}`. Clients can be A, B or P01–P20. Add `"simulateFailure":true` to try the rollback on a free seat. |
 | GET | [`/metrics`](http://127.0.0.1:8080/metrics) | Exposes HTTP counters, a booking latency histogram and a dropped-log counter. |
 
 ## Read the dashboard

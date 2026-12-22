@@ -925,7 +925,7 @@ input {
   .logo img {
     width: 29px;
   }
-  .nav-tools button:first-child span {
+  .nav-tools button:first-of-type span {
     display: none;
   }
   .nav-tools {

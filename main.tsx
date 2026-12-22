@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { useState, useRef } from 'react';
-import { CircleHelp, Ticket as Stub, X, ArrowUpRight, Activity } from 'lucide-react';
+import { CircleHelp, Ticket as Stub, X, ArrowUpRight, Activity, Box } from 'lucide-react';
 import { SplineSceneBasic } from '@/components/demo';
 import { Booking } from '@/components/booking';
 import { Pass } from '@/components/ticket';
@@ -9,6 +9,7 @@ import '@fontsource-variable/manrope';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource/anton/latin-400.css';
 import './styles/globals.css';
+import './styles/experience.css';
 
 function App() {
   const [tickets, save] = useState<Ticket[]>(historyList);
@@ -38,6 +39,10 @@ function App() {
           </a>
           {name && <span className="user">{name}</span>}
           <div className="flex items-center nav-tools">
+            <a className="room-link" href="#view">
+              <Box size={18} />
+              3D auditorium
+            </a>
             <button
               onClick={() => open('help')}
               aria-label="How it works"
@@ -105,16 +110,18 @@ function App() {
           ) : (
             <>
               <p>
-                Pick any open seat. Two buyers will try to reserve it at the same time. The database
-                allows only one sale per seat and screening.
+                Preview a seat in 3D or use the viewing preferences to find a match. Pick Duel for
+                two buyers or Rush for twenty. Rollback simulates a failed payment before the second
+                buyer tries.
               </p>
               <p>
                 <b>201 Created</b> means a ticket was issued. <b>409 Conflict</b> means that seat
-                was taken. Expand a result to copy the request ID and search for it in Grafana.
+                was taken. A simulated payment failure returns 503. Replay the database steps and
+                inspect a specific request in Grafana.
               </p>
               <p>
-                Share a screening URL between tabs to compete for the same seats. Choose New
-                screening for fresh inventory.
+                Share the link between tabs in this browser to see changes to the seat map. Choose
+                New screening for fresh inventory.
               </p>
               <div className="flex gap-5">
                 <a href="/metrics" target="_blank" rel="noopener">
