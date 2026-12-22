@@ -1,0 +1,9 @@
+*.sqlite*
+.env*
+!.env.example
+node_modules/
+*.log
+*.docx
+*.zip
+.DS_Store
+Thumbs.db

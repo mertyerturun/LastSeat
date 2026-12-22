@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="762" viewBox="0 0 1060 762">
+<rect width="1060" height="762" rx="18" fill="#101626"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#81a9da"/></marker></defs>
+<g font-family="Arial,sans-serif">
+<text x="35" y="50" font-size="18" font-weight="bold" letter-spacing="3" fill="#ff906b">01   DELIVERY</text>
+<text x="35" y="290" font-size="18" font-weight="bold" letter-spacing="3" fill="#ff906b">02   RESERVATION</text>
+<text x="384" y="581" font-size="18" font-weight="bold" letter-spacing="3" fill="#ff906b">03   OBSERVABILITY</text>
+<g transform="translate(35 85)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">Source</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">Code + tests</text></g>
+<g transform="translate(410 85)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">GitHub Actions</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">Build  /  test  /  package</text></g>
+<g transform="translate(785 85)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">Docker Compose</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">Four local services</text></g>
+<g transform="translate(35 335)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">Browser</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">Two matching POSTs</text></g>
+<g transform="translate(410 335)"><rect width="240" height="106" rx="14" stroke="#ff946d" stroke-width="2" fill="#452d30"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">LastSeat</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">Node.js 24  ·  :8080</text></g>
+<g transform="translate(785 335)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">SQLite</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">Unique screening + seat</text></g>
+<g transform="translate(35 620)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">Prometheus</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">Scrape every 5 s  ·  :9090</text></g>
+<g transform="translate(410 620)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">Grafana</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">7 panels  ·  :3000</text></g>
+<g transform="translate(785 620)"><rect width="240" height="106" rx="14" stroke="#425374" stroke-width="2" fill="#1b263d"/><text x="120" y="45" text-anchor="middle" font-weight="bold" font-size="24" fill="white">Loki</text><text x="120" y="77" text-anchor="middle" font-size="17" fill="#cfddf0">JSON logs  ·  :3100</text></g>
+<path d="M275 138h129" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="342" y="122" text-anchor="middle" fill="#c8daee" font-size="18">push</text>
+<path d="M650 138h129" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="718" y="122" text-anchor="middle" fill="#c8daee" font-size="18">runner</text>
+<path d="M905 191v56H530v81" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="712" y="233" text-anchor="middle" fill="#c8daee" font-size="18">start app</text>
+<path d="M275 388h129" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="342" y="371" text-anchor="middle" fill="#c8daee" font-size="18">HTTP</text>
+<path d="M650 388h129" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="718" y="371" text-anchor="middle" fill="#c8daee" font-size="18">insert</text>
+<path d="M470 441v75H155v98" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="316" y="502" text-anchor="middle" fill="#c8daee" font-size="18">/metrics response</text>
+<path d="M590 441v75H905v98" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="751" y="502" text-anchor="middle" fill="#c8daee" font-size="18">log batches</text>
+<path d="M275 673h129" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="342" y="655" text-anchor="middle" fill="#c8daee" font-size="18">series</text>
+<path d="M785 673H656" fill="none" stroke="#81a9da" stroke-width="3" marker-end="url(#arrow)"/><text x="718" y="655" text-anchor="middle" fill="#c8daee" font-size="18">events</text>
+</g></svg>
+

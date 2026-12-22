@@ -1,0 +1,198 @@
+import { createServer } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { telemetry } from './telemetry.js';
+
+const assets = new Map(
+  Object.entries({
+    '/': 'text/html',
+    '/app.js': 'text/javascript',
+    '/style.css': 'text/css',
+    '/sky.js': 'text/javascript',
+    '/orbit.js': 'text/javascript',
+    '/vendor/three.js': 'text/javascript',
+    '/piko.svg': 'image/svg+xml',
+    '/mark.svg': 'image/svg+xml',
+  }).map(([url, type]) => [
+    url,
+    {
+      type,
+      data: readFileSync(
+        new URL('../public' + (url === '/' ? '/index.html' : url), import.meta.url),
+      ),
+    },
+  ]),
+);
+const seats = Array.from('ABCDEF', (r) => Array.from({ length: 10 }, (_, i) => r + (i + 1))).flat();
+const blocked = [
+  'A3',
+  'A4',
+  'A8',
+  'B2',
+  'B6',
+  'B7',
+  'C4',
+  'C5',
+  'C8',
+  'C9',
+  'D2',
+  'D3',
+  'D8',
+  'E4',
+  'E7',
+  'E8',
+  'F1',
+  'F2',
+  'F6',
+];
+const validShow = (s) => typeof s === 'string' && /^[a-z0-9-]{1,48}$/.test(s);
+class RequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+async function payload(req) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json')
+    throw new RequestError(415, 'json_required');
+  let raw = '';
+  for await (const part of req) {
+    raw += part;
+    if (raw.length > 2048) throw new RequestError(413, 'payload_too_large');
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new RequestError(400, 'invalid_json');
+  }
+}
+export function application({
+  file = ':memory:',
+  loki = '',
+  output = console.log,
+  drills = false,
+} = {}) {
+  const db = new DatabaseSync(file);
+  db.exec(`PRAGMA busy_timeout=3000;
+    PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS tickets (
+      screening TEXT NOT NULL, seat TEXT NOT NULL, ticket TEXT NOT NULL UNIQUE,
+      PRIMARY KEY(screening,seat)
+    ) STRICT;`);
+  const list = db.prepare('SELECT seat FROM tickets WHERE screening=? ORDER BY seat');
+  const claim = db.prepare(
+    'INSERT INTO tickets VALUES(?,?,?) ON CONFLICT(screening,seat) DO NOTHING',
+  );
+  const signals = telemetry(loki, output);
+  function reserve(screening, seat, fault) {
+    const ticket = randomUUID();
+    // A single writer decides the winner. Never read availability before the insert.
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = claim.run(screening, seat, ticket);
+      if (!result.changes) throw new RequestError(409, 'seat_taken');
+      if (fault) throw new RequestError(503, 'payment_drill');
+      db.exec('COMMIT');
+      return ticket;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  const server = createServer(async (req, res) => {
+    const id = randomUUID(),
+      start = performance.now();
+    let route = 'other',
+      fields = {};
+    res.setHeader('X-Request-Id', id);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    function reply(status, event, data = {}) {
+      const duration = (performance.now() - start) / 1000;
+      signals.observe(route, status, duration);
+      const level = status >= 500 ? 'error' : status >= 400 ? 'warning' : 'info';
+      if (route !== '/health' || status !== 200)
+        signals.log(level, event, {
+          id,
+          route,
+          status,
+          ...fields,
+          ms: +(1000 * duration).toFixed(3),
+        });
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ id, ...data }));
+    }
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      const path = url.pathname;
+      if (req.method === 'GET' && assets.has(path)) {
+        const { type, data } = assets.get(path);
+        res.writeHead(200, {
+          'Content-Type': type + '; charset=utf-8',
+          'Content-Security-Policy':
+            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        });
+        return res.end(data);
+      }
+      if (path === '/metrics' && req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' });
+        return res.end(signals.render());
+      }
+      if (!['/health', '/api/bookings', '/api/seats'].includes(path))
+        throw new RequestError(404, 'not_found');
+      route = path;
+      if (req.method !== (path === '/api/bookings' ? 'POST' : 'GET'))
+        throw new RequestError(405, 'method_not_allowed');
+      if (path === '/health') {
+        db.prepare('SELECT seat FROM tickets LIMIT 1').get();
+        return reply(200, 'ready', { status: 'ok' });
+      }
+      if (path === '/api/seats') {
+        const screening = url.searchParams.get('screening');
+        if (!validShow(screening)) throw new RequestError(400, 'invalid_screening');
+        fields = { screening };
+        return reply(200, 'inventory', {
+          screening,
+          seats,
+          taken: [...blocked, ...list.all(screening).map((r) => r.seat)],
+        });
+      }
+      const { screening, seat, client, simulateFailure = false } = (await payload(req)) ?? {};
+      if (
+        !validShow(screening) ||
+        !seats.includes(seat) ||
+        !['A', 'B'].includes(client) ||
+        typeof simulateFailure !== 'boolean'
+      )
+        throw new RequestError(400, 'invalid_booking');
+      fields = { screening, seat, client };
+      if (simulateFailure && !drills) throw new RequestError(403, 'drill_disabled');
+      if (blocked.includes(seat)) throw new RequestError(409, 'seat_taken');
+      const ticket = reserve(screening, seat, simulateFailure);
+      return reply(201, 'ticket_issued', { screening, seat, client, ticket });
+    } catch (e) {
+      const status = e.status || (route === '/health' ? 503 : 500);
+      const error = e instanceof RequestError ? e.message : 'service_error';
+      if (!(e instanceof RequestError)) fields.reason = e.code || e.name;
+      reply(status, error, { error });
+    }
+  });
+  server.once('close', () => {
+    db.close();
+    signals.close();
+  });
+  return server;
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const server = application({
+    file: process.env.DB_FILE || 'cinema.sqlite',
+    loki: process.env.LOKI_URL,
+    drills: process.env.DRILLS === '1',
+  });
+  server.listen(8080, process.env.HOST || '127.0.0.1', () =>
+    console.log(JSON.stringify({ level: 'info', event: 'listening', port: 8080 })),
+  );
+  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.close());
+}

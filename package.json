@@ -1,0 +1,14 @@
+{
+  "name": "lastseat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node --check src/server.js && node --check src/telemetry.js && node --check public/app.js && node --check public/sky.js && node --check public/orbit.js && node --check tools/traffic.js && node --check tools/verify.js",
+    "test": "node --test",
+    "traffic": "node tools/traffic.js",
+    "verify": "node tools/verify.js"
+  }
+}
