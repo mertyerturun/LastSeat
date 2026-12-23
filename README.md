@@ -61,6 +61,12 @@ Try booking D6 on two different screens. Return to the original film and D6 stay
 
 ### Ticket checks and cancellations
 
+In **My tickets**, choose **Souvenir poster** on any pass to download a 1080 × 1620 PNG. Your browser combines the film artwork with the date, time, screen and seat. The poster contains no QR code, admission token or account details.
+
+| Afterlight | Nightshift | Sunward |
+| :---: | :---: | :---: |
+| ![Afterlight poster](docs/afterlight-print.png) | ![Nightshift poster](docs/nightshift-print.png) | ![Sunward poster](docs/sunward-print.png) |
+
 Open **My tickets** and tap the QR on a pass to enlarge it. **Check ticket status** opens the local verification page. Opening the link only checks status. Only signed-in gate staff can choose **Girişi onayla** to admit one person. A normal Cinema Club membership grants no entry privileges. A confirmed ticket is marked **USED** in the wallet, still occupies its seat and cannot be cancelled or admitted again. SQLite serializes entry and cancellation. On a loopback installation, use the same computer to open it. A phone resolves 127.0.0.1 to the phone itself.
 
 Before a screening starts, use **Cancel ticket** and confirm the seat. Members need the owning account. Guests need the original private receipt in their tab. Cancelling removes only that admission and releases the seat in the same SQLite transaction. Other tickets remain valid. The old code keeps reporting cancellation even after resale. Achievements are derived from remaining tickets. No real payment or refund is processed.

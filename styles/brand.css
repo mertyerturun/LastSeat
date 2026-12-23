@@ -1,7 +1,7 @@
 .house-sign {
   display: inline-flex;
   align-items: center;
-  gap: .18em;
+  gap: 0.18em;
   vertical-align: middle;
   color: #faf8ff;
   line-height: 1;
@@ -24,8 +24,13 @@
 .house-sign .seat-mark {
   width: 1.22em;
   color: var(--primary);
-  background: linear-gradient(155deg, white -8%, currentColor 52%, color-mix(in srgb,currentColor 70%,#513291));
-  transition: color .45s ease;
+  background: linear-gradient(
+    155deg,
+    white -8%,
+    currentColor 52%,
+    color-mix(in srgb, currentColor 70%, #513291)
+  );
+  transition: color 0.45s ease;
 }
 .logo .house-sign {
   font-size: clamp(20px, 3.3vw, 31px);
@@ -34,31 +39,101 @@
   font-size: 1.1em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.paused) .logo:is(:hover,:focus-visible) .seat-mark {
-    animation: take-seat .65s ease both;
+  body:not(.paused) .logo:is(:hover, :focus-visible) .seat-mark {
+    animation: take-seat 0.65s ease both;
   }
-  body:not(.paused) .logo:is(:hover,:focus-visible) .house-type {
-    background: linear-gradient(110deg, currentColor 35%, var(--primary), currentColor 65%) 100% / 300% 100%;
-    animation: projector .8s ease-out both;
+  body:not(.paused) .logo:is(:hover, :focus-visible) .house-type {
+    background: linear-gradient(110deg, currentColor 35%, var(--primary), currentColor 65%) 100% /
+      300% 100%;
+    animation: projector 0.8s ease-out both;
   }
 }
 @keyframes take-seat {
-  32% { transform: translateY(-12%) rotate(-9deg); }
-  64% { transform: translateY(4%) rotate(3deg); }
+  32% {
+    transform: translateY(-12%) rotate(-9deg);
+  }
+  64% {
+    transform: translateY(4%) rotate(3deg);
+  }
 }
 @keyframes projector {
-  to { background-position: 0; }
+  to {
+    background-position: 0;
+  }
 }
 .pass-main .seat-mark {
   width: 18px;
 }
-.qr-view small, .verify small {
+.qr-view small,
+.verify small {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 10px;
 }
-.qr-view .house-sign, .verify .house-sign {
+.qr-view .house-sign,
+.verify .house-sign {
   font-size: 18px;
+}
+.pass-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 10px;
+}
+.pass-actions .cancel-check {
+  width: 100%;
+}
+.poster-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 0 5px;
+  font:
+    700 12px 'Manrope Variable',
+    sans-serif;
+  color: var(--primary);
+}
+.poster-link:hover {
+  color: white;
+}
+dialog.poster-view {
+  width: min(94vw, 446px);
+  max-height: 96dvh;
+  background: #100e18;
+  text-align: center;
+}
+.poster-view > div {
+  padding: 10px 12px 16px;
+  min-height: 140px;
+  display: grid;
+  place-items: center;
+}
+.close-poster {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 13px var(--display);
+  padding: 12px 16px 6px;
+}
+.poster-view img {
+  width: min(100%, 43dvh);
+  aspect-ratio: 2 / 3;
+}
+.poster-view a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 28px;
+  padding: 12px 28px;
+  font-weight: 800;
+  color: #100e18;
+  background: var(--primary);
+}
+dialog.poster-view p {
+  margin: 10px 0 0;
+  color: #c6c1d4;
+  font-size: 12px;
 }

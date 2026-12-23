@@ -1,3 +1,4 @@
+import { Poster } from './poster';
 import { Brand, SeatMark } from '@/components/ui/brand';
 import { X, Maximize2, TicketX, TicketCheck, RefreshCw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -174,48 +175,51 @@ export function WalletPass({ ticket, club }: { ticket: Ticket; club: ClubState }
   return (
     <div className="wallet-pass">
       <Pass {...ticket} usedAt={usedAt} />
-      {usedAt ? (
-        <div className="past-show" role="status">
-          <TicketCheck size={16} /> Ticket used · {new Date(usedAt).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}
-        </div>
-      ) : past ? (
-        <div className="past-show">Screening started</div>
-      ) : ask ? (
-        <div className="cancel-check">
-          <b>
-            Cancel {filmFor(ticket.screening).title} · {ticket.seat}?
-          </b>
-          <p>Only this seat will be released. This QR code will stop working.</p>
-          <div>
-            <button disabled={club.pending} onClick={() => setAsk(false)}>
-              Keep ticket
-            </button>
-            <button
-              className="cancel-yes"
-              disabled={club.pending}
-              onClick={async () => {
-                await club.cancel(ticket);
-                setAsk(false);
-              }}
-            >
-              Confirm cancellation
-            </button>
+      <div className="pass-actions" data-movie={filmFor(ticket.screening).id}>
+        {(!ask || !!usedAt || past) && <Poster screening={ticket.screening} seat={ticket.seat} />}
+        {usedAt ? (
+          <div className="past-show" role="status">
+            <TicketCheck size={16} /> Ticket used · {new Date(usedAt).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}
           </div>
-        </div>
-      ) : (
-        <button
-          className="cancel-link"
-          disabled={club.pending}
-          aria-label={'Cancel ticket ' + ticket.seat}
-          onClick={() => {
-            club.setReleased('');
-            setAsk(true);
-          }}
-        >
-          <TicketX size={15} />
-          Cancel ticket
-        </button>
-      )}
+        ) : past ? (
+          <div className="past-show">Screening started</div>
+        ) : ask ? (
+          <div className="cancel-check">
+            <b>
+              Cancel {filmFor(ticket.screening).title} · {ticket.seat}?
+            </b>
+            <p>Only this seat will be released. This QR code will stop working.</p>
+            <div>
+              <button disabled={club.pending} onClick={() => setAsk(false)}>
+                Keep ticket
+              </button>
+              <button
+                className="cancel-yes"
+                disabled={club.pending}
+                onClick={async () => {
+                  await club.cancel(ticket);
+                  setAsk(false);
+                }}
+              >
+                Confirm cancellation
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            className="cancel-link"
+            disabled={club.pending}
+            aria-label={'Cancel ticket ' + ticket.seat}
+            onClick={() => {
+              club.setReleased('');
+              setAsk(true);
+            }}
+          >
+            <TicketX size={15} />
+            Cancel ticket
+          </button>
+        )}
+      </div>
     </div>
   );
 }
