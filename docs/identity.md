@@ -13,7 +13,7 @@ The four-point cutout in the seat back lets the background show through. In the 
 | Tab icon and compact badges | [Seat](../public/mark.svg) |
 | Lettering | [Vector outlines](../public/lettering.svg) |
 
-Keep a clear margin of at least half the seat height. Below 110 px of available width, use the seat alone. Keep the star transparent. The letters have an intentional five-degree lean and angled terminals on the L and both t’s. Keep the capital S and the tight spacing.
+Keep a clear margin of at least half the seat height. Below 110 px of available width, use the seat alone. Keep the star transparent. The upright serif lettering pairs a flared L with a sweeping capital S. Both t’s share a curved foot. Use the original outlines to preserve the contrast between strokes and the spacing around the capitals.
 
 ## Film colours
 
