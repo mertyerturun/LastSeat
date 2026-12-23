@@ -67,13 +67,6 @@ nav {
   justify-content: center;
   gap: 10px;
 }
-.logo {
-  font: 700 26px var(--display);
-  letter-spacing: -1.5px;
-}
-.logo img {
-  rotate: -11deg;
-}
 .user {
   max-width: 32%;
   color: #dfceff;
@@ -919,12 +912,6 @@ input {
   nav {
     min-height: 68px;
   }
-  .logo {
-    font-size: 22px;
-  }
-  .logo img {
-    width: 29px;
-  }
   .nav-tools button:first-of-type span {
     display: none;
   }
@@ -1074,9 +1061,6 @@ input {
   }
   .ticket-link {
     padding: 8px 10px;
-  }
-  .logo {
-    font-size: 20px;
   }
   .row {
     gap: 3px;

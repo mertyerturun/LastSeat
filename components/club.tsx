@@ -1,3 +1,4 @@
+import { Brand, SeatMark } from '@/components/ui/brand';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -101,7 +102,7 @@ function Access({ club }: { club: ClubState }) {
       <div className="club-art">
         <Galaxy />
         <div className="club-brand">
-          <img alt="" src="/mark.svg" /> LastSeat
+          <Brand />
         </div>
         <div className="art-type">
           <span className="micro">
@@ -311,7 +312,7 @@ function Profile({ club, member: m }: { club: ClubState; member: Member }) {
         <Galaxy />
         <div className="badge-head">
           <span className="micro">
-            <img alt="" src="/mark.svg" /> CINEMA CLUB
+            <SeatMark /> CINEMA CLUB
           </span>
           <button className="edit-pill" onClick={() => go('edit')}>
             <Pencil size={13} />

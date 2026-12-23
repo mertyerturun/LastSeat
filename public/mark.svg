@@ -1,1 +1,7 @@
-<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="4" width="44" height="40" fill="#c5adff" rx="12"/><path d="M12 14h8v15h14v6H12zm14 0 11 6-11 6z" fill="#0b0911"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="#c3a5ff">
+  <title>LastSeat</title>
+  <!-- The star is a cutout, including in the single-colour stamp. -->
+  <path fill-rule="evenodd" d="M10 27V16Q10 4 22 4H42Q54 4 54 16V27Q46 29 46 39H18Q18 29 10 27Z
+    M32 8C30 18 28 20 18 22C28 24 30 26 32 36C34 26 36 24 46 22C36 20 34 18 32 8Z"/>
+  <path d="M2 37a6 6 0 0 1 12 0v6h36v-6a6 6 0 0 1 12 0v8q0 10-10 10v5H41v-5H23v5H12v-5Q2 55 2 45Z"/>
+</svg>

@@ -231,10 +231,6 @@ dialog.club[open] {
   font: 700 23px var(--display);
   letter-spacing: -1.2px;
 }
-.club-brand img {
-  width: 30px;
-  rotate: -11deg;
-}
 .micro,
 .art-strip {
   font: 700 11px var(--display);
@@ -492,9 +488,8 @@ dialog.profile {
     transform: translateX(110%);
   }
 }
-.micro img {
+.micro .seat-mark {
   width: 22px;
-  rotate: -11deg;
 }
 .edit-pill {
   font-size: 12px;
@@ -782,9 +777,6 @@ dialog.editing {
     top: 20px;
     font-size: 18px;
   }
-  .club-brand img {
-    width: 22px;
-  }
   .art-type strong {
     font-size: 39px;
     margin: 6px 0 0;
@@ -920,13 +912,6 @@ dialog.editing {
 @media (max-width: 380px) {
   nav.wrap {
     width: 94%;
-  }
-  nav .logo {
-    font-size: 18px;
-    gap: 6px;
-  }
-  nav .logo img {
-    width: 24px;
   }
   .ticket-link b {
     max-width: 33px;

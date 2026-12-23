@@ -1,4 +1,5 @@
-import { Ticket as Stub, X, Maximize2, TicketX, TicketCheck, RefreshCw } from 'lucide-react';
+import { Brand, SeatMark } from '@/components/ui/brand';
+import { X, Maximize2, TicketX, TicketCheck, RefreshCw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useRef, useState, useEffect } from 'react';
 import type { ClubState } from '@/lib/account';
@@ -20,7 +21,7 @@ export function Pass({ seat, screening, code, buyer, fare, price, extras, orderI
     <div data-movie={film.id} className={'pass ' + (code ? 'issued' : '')} key={key}>
       <div className="pass-main">
         <div className="flex items-center gap-2">
-          <Stub size={17} strokeWidth={2.4} />{' '}
+          <SeatMark />
           {fare ? fare + ' · ₺' + price : code ? 'Admit one · Buyer ' + buyer : 'Ticket preview'}
         </div>
         <h3>{film.title}</h3>
@@ -127,7 +128,7 @@ function TicketQR({ code, seat, screening }: Pick<Ticket, 'code' | 'seat' | 'scr
           <button className="round" aria-label="Close QR" onClick={() => modal.current?.close()}>
             <X />
           </button>
-          <small>LASTSEAT · ADMIT ONE</small>
+          <small><Brand /> ADMIT ONE</small>
           <h2>{film.title}</h2>
           <p>
             {show ? shortDate(show.date) + ' · ' : ''}
@@ -332,7 +333,7 @@ export function Verify({ token }: { token: string }) {
   return (
     <main className="verify">
       <div>
-        <small>LASTSEAT · TICKET CHECK</small>
+        <small><Brand /> TICKET CHECK</small>
         {check.status === 'valid' || check.status === 'admitted' ? (
           <TicketCheck size={54} color="#92edce" />
         ) : check.status === 'checking' ? (

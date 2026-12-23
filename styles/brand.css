@@ -1,0 +1,64 @@
+.house-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: .18em;
+  vertical-align: middle;
+  color: #faf8ff;
+  line-height: 1;
+  font-size: 30px;
+}
+.seat-mark {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url('/mark.svg') center / contain no-repeat;
+}
+.house-type {
+  width: 4.25em;
+  aspect-ratio: 250 / 48;
+  background: currentColor;
+  mask: url('/lettering.svg') center / contain no-repeat;
+}
+.house-sign .seat-mark {
+  width: 1.22em;
+  color: var(--primary);
+  background: linear-gradient(155deg, white -8%, currentColor 52%, color-mix(in srgb,currentColor 70%,#513291));
+  transition: color .45s ease;
+}
+.logo .house-sign {
+  font-size: clamp(20px, 3.3vw, 31px);
+}
+.club-brand .house-sign {
+  font-size: 1.1em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.paused) .logo:is(:hover,:focus-visible) .seat-mark {
+    animation: take-seat .65s ease both;
+  }
+  body:not(.paused) .logo:is(:hover,:focus-visible) .house-type {
+    background: linear-gradient(110deg, currentColor 35%, var(--primary), currentColor 65%) 100% / 300% 100%;
+    animation: projector .8s ease-out both;
+  }
+}
+@keyframes take-seat {
+  32% { transform: translateY(-12%) rotate(-9deg); }
+  64% { transform: translateY(4%) rotate(3deg); }
+}
+@keyframes projector {
+  to { background-position: 0; }
+}
+.pass-main .seat-mark {
+  width: 18px;
+}
+.qr-view small, .verify small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.qr-view .house-sign, .verify .house-sign {
+  font-size: 18px;
+}

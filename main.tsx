@@ -1,3 +1,4 @@
+import { Brand } from '@/components/ui/brand';
 import { createRoot } from 'react-dom/client';
 import { useState, useRef, useEffect } from 'react';
 import { CircleHelp, Ticket as Stub, X, ArrowUpRight, Activity, Box } from 'lucide-react';
@@ -20,6 +21,7 @@ import './styles/club.css';
 import './styles/films.css';
 import './styles/boxoffice.css';
 import './styles/glass.css';
+import './styles/brand.css';
 import { Schedule } from '@/components/order';
 import { upcoming } from '@/lib/schedule';
 import { available, showInfo } from './src/boxoffice';
@@ -62,8 +64,7 @@ function App() {
       <header>
         <nav className="wrap flex items-center justify-between">
           <a className="logo" href="#top">
-            <img width={34} height={34} alt="" src="/mark.svg" />
-            LastSeat
+            <Brand />
           </a>
           {name && <span className="user">{name}</span>}
           <div className="flex items-center nav-tools">
