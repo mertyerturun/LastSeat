@@ -447,6 +447,7 @@ export function Club({ club }: { club: ClubState }) {
         aria-labelledby="club-title"
         ref={ref}
         onCancel={(e) => {
+          if (e.target !== e.currentTarget) return;
           e.preventDefault();
           if (!pending) go(null);
         }}
