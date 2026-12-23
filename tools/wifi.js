@@ -1,6 +1,12 @@
 import { createServer as createTLS } from 'node:https';
 import { readFileSync, existsSync } from 'node:fs';
-const panel = readFileSync(new URL('./scanner.html',import.meta.url));
+// Inline the same local vectors on both gate pages without opening asset routes.
+const logoPart = name => readFileSync(new URL('../public/'+name+'.svg', import.meta.url), 'utf8');
+const brand = `<span role="img" aria-label="LastSeat" style="display:inline-flex;align-items:center;gap:4px">
+  ${logoPart('mark').replace('width="64" height="64"', 'width="25" height="25"')}
+  ${logoPart('lettering').replace('width="250" height="48"', 'width="90" height="18"')}
+</span>`;
+const panel = readFileSync(new URL('./scanner.html',import.meta.url), 'utf8').replace('<!--brand-->', brand);
 const scanner = readFileSync(new URL('./scanner.js',import.meta.url));
 const decoder = readFileSync(new URL(import.meta.resolve('jsqr')));
 import { createServer } from 'node:http';
@@ -52,7 +58,7 @@ aside{margin:24px 18px 0;padding-top:20px;border-top:1px solid #ffffff22}
 summary,button.quiet{background:none;color:#b6c6ff;cursor:pointer;font-size:15px;padding:8px}
 label,input{display:block;margin:14px auto}input{width:10em;letter-spacing:.3em;font-size:21px;background:#11111f;border:1px solid #ffffff40;color:white;padding:12px;text-align:center;border-radius:14px}
 [role=alert]{color:#ffacae}
-</style><main><small>LASTSEAT · TICKET CHECK</small><h1>${label}</h1>${details}
+</style><main><div>${brand}</div><small>TICKET CHECK</small><h1>${label}</h1>${details}
 <footer>${action}${token?`<a href="/?verify=${token}">Check again</a>`:'Scan a ticket on this Wi-Fi network.'}</footer><aside>${auth}</aside></main></html>`;
 }
 
