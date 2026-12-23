@@ -1,4 +1,4 @@
-# LastSeat
+![LastSeat](docs/house.svg)
 
 [![LastSeat CI](https://github.com/mertyerturun/LastSeat/actions/workflows/ci.yml/badge.svg)](https://github.com/mertyerturun/LastSeat/actions/workflows/ci.yml)
 
@@ -8,7 +8,7 @@ LastSeat is an interactive cinema booking lab. Look around a 3D theater, pick a 
 
 ![LastSeat booking a seat in Afterlight](docs/demo.gif)
 
-[Desktop](docs/desktop.png) · [Mobile](docs/mobile.png) · [Race result](docs/race.png) · [Dashboard](docs/grafana.png) · [Architecture](docs/architecture.svg)
+[Visual identity](docs/identity.md) · [Desktop](docs/desktop.png) · [Mobile](docs/mobile.png) · [Race result](docs/race.png) · [Dashboard](docs/grafana.png) · [Architecture](docs/architecture.svg)
 
 ## Deployment experiment
 
