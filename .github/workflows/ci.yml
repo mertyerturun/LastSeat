@@ -24,6 +24,8 @@ jobs:
         run: docker compose up --no-build -d --wait --wait-timeout 150
       - name: Verify tickets, metrics and logs
         run: npm run verify
+      - name: Check concurrent sales and report latency
+        run: npm run load >> "$GITHUB_STEP_SUMMARY"
       - name: Show diagnostics on failure
         if: failure()
         run: docker compose logs --tail 60

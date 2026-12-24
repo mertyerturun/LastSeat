@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const local = (port, path) => 'http://127.0.0.1:' + port + path;
+const ports = {
+  8080: process.env.APP_PORT,
+  3000: process.env.GRAFANA_PORT,
+  9090: process.env.PROM_PORT,
+  3100: process.env.LOKI_PORT,
+};
+const local = (port, path) => 'http://127.0.0.1:' + (ports[port] || port) + path;
 const read = async (port, path, opts = {}) => {
   const r = await fetch(local(port, path), { signal: AbortSignal.timeout(4000), ...opts });
   if (!r.ok) throw Error(port + ': HTTP ' + r.status + ' ' + (await r.text()).slice(0, 160));
@@ -49,7 +55,7 @@ async function send(client, seat = 'D6', simulateFailure = false) {
     body: JSON.stringify({ screening, seat, client, simulateFailure }),
     signal: AbortSignal.timeout(5000),
   });
-  return { status: r.status, ...(await r.json()) };
+  return { traceId: r.headers.get('x-trace-id'), status: r.status, ...(await r.json()) };
 }
 const group = await Promise.all(Array.from({ length: 20 }, (_, i) => send(i % 2 ? 'A' : 'B')));
 assert.equal(group.filter((r) => r.status === 201).length, 1);
@@ -79,3 +85,17 @@ for (const [level, id] of [
         .length > 0,
   );
 }
+assert.match(conflict.traceId, /^[a-f0-9]{32}$/);
+await until('Jaeger request and SQLite child span', async () => {
+  const response = await read(16686, '/api/traces/' + conflict.traceId);
+  const spans = response.data?.[0]?.spans ?? [];
+  const parent = spans.find((span) => span.operationName === 'POST /api/bookings');
+  return (
+    parent &&
+    spans.some(
+      (span) =>
+        span.operationName === 'sqlite.reserve' &&
+        span.references.some((ref) => ref.spanID === parent.spanID),
+    )
+  );
+});

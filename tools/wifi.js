@@ -15,6 +15,7 @@ import { isIPv4 } from 'node:net';
 import { showInfo } from '../src/boxoffice.js';
 
 const port = 8089;
+const appPort=process.env.APP_PORT||'8080';
 export function privateAddress(ip) {
   return isIPv4(ip) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
 }
@@ -62,7 +63,7 @@ label,input{display:block;margin:14px auto}input{width:10em;letter-spacing:.3em;
 <footer>${action}${token?`<a href="/?verify=${token}">Check again</a>`:'Scan a ticket on this Wi-Fi network.'}</footer><aside>${auth}</aside></main></html>`;
 }
 
-export function backend(base='http://127.0.0.1:8080') {
+export function backend(base='http://127.0.0.1:'+appPort) {
   return async (token, confirm, cookie, auth) => {
     const path = auth || !token ? 'staff' : confirm ? 'check-in' : 'verify';
     const response = await fetch(base+'/api/'+path,{
@@ -165,7 +166,7 @@ if (import.meta.main) {
   server.listen(port,ip,()=>{
     // Only the desktop ticket wallet can discover the LAN address.
     createServer((req,res)=>{
-      if(req.url!=='/wifi' || req.method!=='GET' || !['http://127.0.0.1:8080','http://localhost:8080'].includes(req.headers.origin)){
+      if(req.url!=='/wifi' || req.method!=='GET' || !['http://127.0.0.1:'+appPort,'http://localhost:'+appPort].includes(req.headers.origin)){
         res.writeHead(404);return res.end();
       }
       res.writeHead(200,{'Cache-Control':'no-store','Access-Control-Allow-Origin':req.headers.origin,'Content-Type':'text/plain'});

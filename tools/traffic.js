@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
-const base = process.env.BASE_URL || 'http://127.0.0.1:8080';
+const base = process.env.BASE_URL || 'http://127.0.0.1:'+(process.env.APP_PORT||8080);
 const rounds = Number(process.argv[2] || 6);
 assert.ok(Number.isInteger(rounds) && rounds >= 1 && rounds <= 100);
 const counts = {};

@@ -1,3 +1,4 @@
+performance.md
 *.sqlite*
 .env*
 !.env.example

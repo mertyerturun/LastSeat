@@ -1,25 +1,31 @@
 services:
   app:
     build: .
-    ports: ["127.0.0.1:8080:8080"]
+    ports: ["127.0.0.1:${APP_PORT:-8080}:8080"]
     environment:
       LOKI_URL: http://loki:3100
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
       DRILLS: "1"
     volumes: [tickets:/data]
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    ports: ["127.0.0.1:16686:16686"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
   prometheus:
     image: prom/prometheus:v3.5.0
-    ports: ["127.0.0.1:9090:9090"]
+    ports: ["127.0.0.1:${PROM_PORT:-9090}:9090"]
     volumes:
       - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
   loki:
     image: grafana/loki:3.5.7
     command: ["-config.file=/etc/loki/lastseat.yml"]
-    ports: ["127.0.0.1:3100:3100"]
+    ports: ["127.0.0.1:${LOKI_PORT:-3100}:3100"]
     volumes:
       - ./ops/loki.yml:/etc/loki/lastseat.yml:ro
   grafana:
     image: grafana/grafana:12.2.1
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
