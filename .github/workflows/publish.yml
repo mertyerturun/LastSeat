@@ -40,7 +40,16 @@ jobs:
           test "$revision" = "$GITHUB_SHA"
           cid=$(docker run -d -p 127.0.0.1:8080:8080 "$ref")
           trap 'docker rm -f "$cid" >/dev/null' EXIT
-          curl -fsS --retry 6 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/health | jq -e '.status == "ok"'
+          for attempt in {1..45}; do
+            state=$(docker inspect --format '{{if .State.Running}}{{.State.Health.Status}}{{else}}stopped{{end}}' "$cid")
+            if [ "$state" != starting ]; then break; fi
+            sleep 2
+          done
+          if [ "$state" != healthy ]; then
+            docker logs --tail 40 "$cid"
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:8080/health | jq -e '.status == "ok"'
           printf '### Verified LastSeat image\n\nTag `%s`\n\nDigest `%s`\n\nGET /health passed.\n' "$IMAGE" "$ref" >> "$GITHUB_STEP_SUMMARY"
       - name: Sign out of GHCR
         if: always()
