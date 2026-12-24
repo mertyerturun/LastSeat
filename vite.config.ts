@@ -7,7 +7,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('.', import.meta.url)) } },
   server: {
     proxy: Object.fromEntries(
-      ['/api', '/metrics', '/health'].map((p) => [p, 'http://127.0.0.1:8080']),
+      ['/api', '/metrics', '/health'].map((p) => [p, 'http://127.0.0.1:'+(process.env.APP_PORT||8080)]),
     ),
   },
 });

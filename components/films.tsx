@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import { useEffect, useRef } from 'react';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { films, type Film } from '@/lib/films';
@@ -9,7 +10,7 @@ export function StepFilm({ film, change, disabled }: Selector & { film: Film }) 
     <div className="film-step">
       <button
         disabled={disabled}
-        aria-label="Previous film"
+        aria-label={tr('Previous film')}
         onClick={() => change((index + films.length - 1) % films.length)}
       >
         <ChevronLeft size={16} />
@@ -19,7 +20,7 @@ export function StepFilm({ film, change, disabled }: Selector & { film: Film }) 
       </span>
       <button
         disabled={disabled}
-        aria-label="Next film"
+        aria-label={tr('Next film')}
         onClick={() => change((index + 1) % films.length)}
       >
         <ChevronRight size={16} />
@@ -34,7 +35,7 @@ export function FilmStrip({
   times,
 }: Selector & { index: number; times: string[] }) {
   return (
-    <div className="wrap programme" role="group" aria-label="Choose a film">
+    <div className="wrap programme" role="group" aria-label={tr('Choose a film')}>
       {films.map((movie, i) => (
         <button
           key={movie.id}
@@ -49,7 +50,7 @@ export function FilmStrip({
           <span className="programme-copy">
             <strong>{movie.title}</strong>
             <small>
-              {movie.genre} <i /> {times[i]}
+              {tr(movie.genre)} <i /> {times[i]}
             </small>
           </span>
           {i === index ? (

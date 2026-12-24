@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import { useEffect, useState, useRef } from 'react';
 import {
   ArrowRight,
@@ -11,6 +12,7 @@ import {
   Copy,
   UsersRound,
 } from 'lucide-react';
+import { partner, category } from '../src/boxoffice';
 import { inventory, runRace, modes, type Inventory, type Result, type Ticket } from '@/lib/cinema';
 import { Pass } from '@/components/ticket';
 import { Perspective } from './perspective';
@@ -26,7 +28,7 @@ function Receipt({ r }: { r: Result }) {
   return (
     <details className={r.status === 201 ? 'won' : ''}>
       <summary>
-        Buyer {r.client}
+        {tr('Buyer')} {r.client}
         <span>
           {r.status || '—'}{' '}
           {r.status === 201
@@ -43,7 +45,7 @@ function Receipt({ r }: { r: Result }) {
         <div className="request">
           {r.ms} ms · {r.id}
           <button
-            aria-label="Copy request ID"
+            aria-label={tr('Copy request ID')}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(r.id);
@@ -101,11 +103,23 @@ export function Booking({
   const [issued, confirm] = useState<Ticket[]>([]);
   const [problem, warn] = useState('');
   const [party, setParty] = useState(2);
-  const group = together(open, party, preset);
+  const group = together(
+    open.filter((s) => !partner(s)),
+    party,
+    preset,
+  );
   const show = showInfo(screening);
-  const closed = !available(screening);
+  const reviewing = useRef(false);
+  const closed = !available(screening) || !!stock.paused;
   function edit(next: Item[]) {
-    update(next);
+    const copy = [...next];
+    for (const item of next) {
+      const other = partner(item.seat);
+      if (other && open.includes(other) && !copy.some((t) => t.seat === other))
+        copy.push({ seat: other, fare: item.fare });
+    }
+    if (copy.length > maxTickets) return notify(tr('A sofa needs two places. Limit: 8 tickets.'));
+    update(copy);
     warn('');
     confirm([]);
     notify('');
@@ -116,8 +130,9 @@ export function Booking({
       pick(s);
       return;
     }
-    if (items.some((i) => i.seat === s)) return edit(items.filter((i) => i.seat !== s));
-    if (items.length >= maxTickets) return notify('Maximum 8 tickets per booking.');
+    if (items.some((i) => i.seat === s))
+      return edit(items.filter((i) => i.seat !== s && i.seat !== partner(s)));
+    if (items.length >= maxTickets) return notify(tr('Maximum 8 tickets per booking.'));
     edit([...items, { seat: s, fare: 'Standard' }]);
   }
   function pick(s: string) {
@@ -126,8 +141,8 @@ export function Booking({
     finish([]);
     if (!lab) {
       const previous = items.find((i) => i.seat === seat);
-      const keep = items.filter((i) => i.seat !== seat);
-      update(
+      const keep = items.filter((i) => i.seat !== seat && i.seat !== partner(seat));
+      edit(
         !s
           ? []
           : items.some((i) => i.seat === s)
@@ -138,7 +153,7 @@ export function Booking({
       warn('');
     }
   }
-  async function checkout(extras: object) {
+  async function checkout(extras: object, hold: string) {
     if (busy || closed || !items.length) return;
     setBusy(true);
     warn('');
@@ -147,7 +162,7 @@ export function Booking({
       const r = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'checkout', screening, items, extras, member }),
+        body: JSON.stringify({ action: 'checkout', hold, screening, items, extras, member }),
         signal: AbortSignal.timeout(9000),
       });
       const result = await r.json();
@@ -167,16 +182,17 @@ export function Booking({
         const lost = items.filter((t) => fresh.taken.includes(t.seat));
         edit(items.filter((t) => !fresh.taken.includes(t.seat)));
         warn(
-          lost.map((t) => t.seat).join(', ') + ' just sold. No tickets issued. Review your seats.',
+          lost.map((t) => t.seat).join(', ') +
+            tr(' just sold. No tickets issued. Review your seats.'),
         );
       } else
         warn(
           result.error === 'show_closed'
-            ? 'This screening has closed. Choose another time.'
-            : 'Unable to book this selection.',
+            ? tr('This screening has closed. Choose another time.')
+            : tr('Unable to book this selection.'),
         );
     } catch {
-      warn('Connection lost. Check My tickets and refresh before retrying.');
+      warn(tr('Connection lost. Check My tickets and refresh before retrying.'));
     } finally {
       setBusy(false);
     }
@@ -191,7 +207,11 @@ export function Booking({
         [favorite || 'D6', 'D6', ...data.seats].find((s) => !data.taken.includes(s)) || '';
       choose(first);
       if (!lab && first && first === favorite && !closed)
-        update([{ seat: first, fare: 'Standard' }]);
+        update(
+          [first, partner(first)]
+            .filter((s) => s && !data.taken.includes(s))
+            .map((seat) => ({ seat, fare: 'Standard' })),
+        );
       fail(false);
     } catch {
       if (version.current === id) fail(true);
@@ -215,13 +235,13 @@ export function Booking({
       const check = version.current;
       try {
         const data = await inventory(screening);
-        if (!active || check !== version.current) return;
+        if (!active || reviewing.current || check !== version.current) return;
         setStock(data);
         if (!lab) {
           const remaining = items.filter((t) => !data.taken.includes(t.seat));
           if (remaining.length !== items.length) {
             edit(remaining);
-            warn('Another tab booked a selected seat. Review your selection.');
+            warn(tr('Another tab booked a selected seat. Review your selection.'));
           }
           return;
         }
@@ -232,7 +252,7 @@ export function Booking({
               preset,
             ) || '',
           );
-          notify(seat + ' was just booked in another tab. The map has refreshed.');
+          notify(seat + tr(' was just booked in another tab. The map has refreshed.'));
         }
       } catch {
         /* Keep the last confirmed snapshot. The server still validates the next sale. */
@@ -247,9 +267,13 @@ export function Booking({
       const { screening: key, code } = (event as CustomEvent).detail;
       if (key === screening) release(code);
     };
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !reviewing.current) void refresh();
+    }, 6000);
     window.addEventListener('lastseat-release', handle);
     if (bus) bus.onmessage = (e) => (e.data?.released ? release(e.data.released) : void refresh());
     return () => {
+      window.clearInterval(timer);
       active = false;
       window.removeEventListener('lastseat-release', handle);
       if (bus) bus.onmessage = null;
@@ -296,15 +320,15 @@ export function Booking({
       <div className="wrap show-strip">
         <span>
           <b />
-          Screen {film.screen} <i />
-          {show ? shortDate(show.date) + ' · ' + show.time : film.time} <i /> 2D · English
+          {tr('Screen')} {film.screen} <i />
+          {show ? shortDate(show.date) + ' · ' + show.time : film.time} <i /> {tr('2D · English')}
         </span>
         <a href="#view">
-          <ScanEye size={17} /> View from {seat || 'seat'}
+          <ScanEye size={17} /> {tr('View from')} {seat || 'seat'}
         </a>
         {races.length > 0 && (
           <a href="#replay">
-            <History size={16} /> Replay
+            <History size={16} /> {tr('Replay')}
           </a>
         )}
         <button
@@ -314,17 +338,17 @@ export function Booking({
               copy(true);
               setTimeout(() => copy(false), 1800);
             } catch {
-              notify('Copy the screening URL from your address bar.');
+              notify(tr('Copy the screening URL from your address bar.'));
             }
           }}
         >
           {copied ? <Check size={16} /> : <Link2 size={16} />}{' '}
           {copied ? (
-            'Link copied'
+            tr('Link copied')
           ) : (
             <>
-              <span className="wide-label">Share screening</span>
-              <em className="narrow-label not-italic">Share</em>
+              <span className="wide-label">{tr('Share screening')}</span>
+              <em className="narrow-label not-italic">{tr('Share')}</em>
             </>
           )}
         </button>
@@ -332,26 +356,26 @@ export function Booking({
       <section className="wrap booking">
         <div className="theatre">
           <div className="section-head flex items-center justify-between">
-            <h2>{lab ? 'Select a seat' : 'Select your seats'}</h2>
+            <h2>{lab ? tr('Select a seat') : tr('Select your seats')}</h2>
             <div className="key flex items-center">
               <span>
                 <i />
-                Available
+                {tr('Available')}
               </span>
               <span>
                 <i className="picked" />
-                Selected
+                {tr('Selected')}
               </span>
               <span>
                 <i className="taken" />
-                Booked
+                {tr('Booked')}
               </span>
             </div>
           </div>
           {!lab && (
             <div className="together">
               <label>
-                <UsersRound size={17} /> Sit together
+                <UsersRound size={17} /> {tr('Sit together')}
                 <select
                   value={party}
                   disabled={busy || closed}
@@ -359,7 +383,7 @@ export function Booking({
                 >
                   {[2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
-                      {n} seats
+                      {n} {tr('seats')}
                     </option>
                   ))}
                 </select>
@@ -371,12 +395,21 @@ export function Booking({
                 }
               >
                 {!group.length
-                  ? 'No adjacent seats'
+                  ? tr('No adjacent seats')
                   : items.length > party
-                    ? 'Reduce selection'
-                    : 'Select ' + group[0] + ' – ' + group.at(-1)}
+                    ? tr('Reduce selection')
+                    : tr('Select ') + group[0] + ' – ' + group.at(-1)}
                 <ArrowRight size={15} />
               </button>
+            </div>
+          )}
+          {stock.paused && <p role="alert">{tr('Sales paused. Please choose another show.')}</p>}
+          {!lab && (
+            <div className="zones">
+              <span>{tr('Classic')}</span>
+              <span>VIP +₺90</span>
+              <span>{tr('Duo +₺40 / seat')}</span>
+              <span>{tr('Held')}</span>
             </div>
           )}
           <div className="screen">
@@ -389,9 +422,11 @@ export function Booking({
                 stroke="currentColor"
               />
             </svg>
-            <span>Screen {film.screen}</span>
+            <span>
+              {tr('Screen')} {film.screen}
+            </span>
           </div>
-          <div className="grid-seats" aria-label="Seat selection">
+          <div className="grid-seats" aria-label={tr('Seat selection')}>
             {'ABCDEF'.split('').map((row) => (
               <div className="row" key={row}>
                 <i>{row}</i>
@@ -400,14 +435,22 @@ export function Booking({
                   .map((s) => {
                     const taken = stock.taken.includes(s),
                       current = lab ? seat === s : items.some((i) => i.seat === s);
-                    const label = s + (taken ? ' booked' : current ? ' selected' : ' available');
+                    const label = s + tr(taken ? ' booked' : current ? ' selected' : ' available');
                     return (
                       <button
                         className={current ? 'picked' : taken ? 'taken' : ''}
                         key={s}
-                        disabled={busy || taken || error || closed}
+                        disabled={
+                          busy ||
+                          taken ||
+                          error ||
+                          closed ||
+                          (!lab && !!stock.held?.includes(partner(s)))
+                        }
                         aria-label={label}
-                        title={label}
+                        data-zone={lab ? '' : category(s)}
+                        data-held={stock.held?.includes(s)}
+                        title={label + ' · ' + tr(category(s))}
                         aria-pressed={current}
                         onClick={() => toggle(s)}
                       >
@@ -422,18 +465,18 @@ export function Booking({
           <div className="hall-info flex items-center justify-between">
             <span>
               {stock.seats.length
-                ? open.length + ' of ' + stock.seats.length + ' seats available'
-                : 'Looking for seats…'}
+                ? open.length + tr(' of ') + stock.seats.length + tr(' seats available')
+                : tr('Looking for seats…')}
             </span>
             <a href="#view" className="flex items-center gap-2">
-              <ScanEye size={17} /> Preview {seat} in 3D
+              <ScanEye size={17} /> {tr('Preview')} {seat} {tr('in 3D')}
             </a>
           </div>
           {!lab && (
             <div className="seat-tip">
-              Tap to add or remove seats. Up to eight per order.
+              {tr('Tap to add or remove seats. Up to eight per order.')}
               <button disabled={busy || closed || !items.length} onClick={() => edit([])}>
-                Clear selection
+                {tr('Clear selection')}
               </button>
             </div>
           )}
@@ -445,7 +488,7 @@ export function Booking({
         </div>
         <div className="checkout">
           <div className="switches checkout-tabs">
-            {['Book tickets', 'Race lab'].map((label, i) => (
+            {[tr('Book tickets'), tr('Race lab')].map((label, i) => (
               <button
                 key={label}
                 disabled={busy}
@@ -473,7 +516,7 @@ export function Booking({
           {!lab ? (
             error ? (
               <button className="pill purple" onClick={load}>
-                Reconnect
+                {tr('Reconnect')}
               </button>
             ) : (
               <Order
@@ -481,6 +524,9 @@ export function Booking({
                 items={items}
                 update={edit}
                 checkout={checkout}
+                reviewState={(state) => {
+                  reviewing.current = state;
+                }}
                 issued={issued}
                 problem={problem}
                 disabled={busy || !ready || closed}
@@ -497,21 +543,23 @@ export function Booking({
               />
               <div className="race">
                 <div className="flex items-center justify-between">
-                  <h2>{done ? (winner ? 'Seat secured' : 'Race complete') : 'Seat race'}</h2>
+                  <h2>
+                    {done ? (winner ? tr('Seat secured') : tr('Race complete')) : tr('Seat race')}
+                  </h2>
                   <span className="flex items-center gap-2 text-sm text-[#b7adc9]">
-                    <UsersRound size={16} /> {mode === 1 ? 20 : 2} buyers
+                    <UsersRound size={16} /> {mode === 1 ? 20 : 2} {tr('buyers')}
                   </span>
                 </div>
                 {!done && (
                   <div className="switches">
                     {modes.map((m, i) => (
                       <button
-                        key={m.name}
+                        key={tr(m.name)}
                         disabled={busy}
                         aria-pressed={mode === i}
                         onClick={() => change(i)}
                       >
-                        {m.name}
+                        {tr(m.name)}
                       </button>
                     ))}
                   </div>
@@ -519,35 +567,37 @@ export function Booking({
                 <div aria-live="polite">
                   <p>
                     {error
-                      ? 'Could not refresh availability. Reconnect and try again.'
+                      ? tr('Could not refresh availability. Reconnect and try again.')
                       : busy
-                        ? 'Processing requests for ' + seat + '…'
+                        ? tr('Processing requests for ') + seat + '…'
                         : results[0]?.status === 403
-                          ? 'Payment drills are disabled. Start the Compose stack to try this mode.'
+                          ? tr(
+                              'Payment drills are disabled. Start the Compose stack to try this mode.',
+                            )
                           : winner
-                            ? (mode === 2 ? 'A’s payment failed. ' : '') +
-                              'Buyer ' +
+                            ? (mode === 2 ? tr('A’s payment failed. ') : '') +
+                              tr('Buyer ') +
                               winner.client +
-                              ' got the only ticket for ' +
+                              tr(' got the only ticket for ') +
                               seat +
                               '.' +
                               (mode === 1
                                 ? ' ' +
                                   results.filter((r) => r.status === 409).length +
-                                  ' conflicts.'
+                                  tr(' conflicts.')
                                 : '')
                             : done
                               ? results.every((r) => r.status === 409)
-                                ? 'This seat was already booked.'
-                                : 'Check the responses before trying again.'
+                                ? tr('This seat was already booked.')
+                                : tr('Check the responses before trying again.')
                               : open.length || !stock.seats.length
-                                ? modes[mode].hint
-                                : 'This screening is sold out.'}
+                                ? tr(modes[mode].hint)
+                                : tr('This screening is sold out.')}
                   </p>
                   {done && (
                     <a className="see-replay" href="#replay">
                       <History size={16} />
-                      Replay this race
+                      {tr('Replay this race')}
                       <ArrowRight size={15} />
                     </a>
                   )}
@@ -559,7 +609,7 @@ export function Booking({
                 </div>
                 {error ? (
                   <button className="pill purple" onClick={load}>
-                    Reconnect
+                    {tr('Reconnect')}
                   </button>
                 ) : (
                   <button
@@ -571,16 +621,16 @@ export function Booking({
                     {busy ? (
                       <>
                         <LoaderCircle className="animate-spin" />
-                        Racing…
+                        {tr('Racing…')}
                       </>
                     ) : !stock.seats.length ? (
-                      'Loading…'
+                      tr('Loading…')
                     ) : !open.length ? (
-                      'Sold out'
+                      tr('Sold out')
                     ) : done ? (
-                      'Next available seat'
+                      tr('Next available seat')
                     ) : (
-                      (mode === 2 ? 'Test rollback on ' : 'Race for ') + seat
+                      (mode === 2 ? tr('Test rollback on ') : tr('Race for ')) + seat
                     )}
                     {!busy && <ArrowRight size={19} />}
                   </button>
@@ -595,7 +645,7 @@ export function Booking({
                     )
                   }
                 >
-                  <RotateCcw size={15} /> New screening
+                  <RotateCcw size={15} /> {tr('New screening')}
                 </button>
               </div>
             </>

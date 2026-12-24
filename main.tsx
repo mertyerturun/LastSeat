@@ -1,3 +1,5 @@
+import { tr, changeLocale, turkish } from '@/lib/locale';
+import { Premiere, Manager } from '@/components/plus';
 import { Brand } from '@/components/ui/brand';
 import { createRoot } from 'react-dom/client';
 import { useState, useRef, useEffect } from 'react';
@@ -22,6 +24,7 @@ import './styles/films.css';
 import './styles/boxoffice.css';
 import './styles/glass.css';
 import './styles/brand.css';
+import './styles/plus.css';
 import { Schedule } from '@/components/order';
 import { upcoming } from '@/lib/schedule';
 import { available, showInfo } from './src/boxoffice';
@@ -49,6 +52,31 @@ function App() {
     });
   }
   const club = useClub();
+  const [manager, manage] = useState(location.hash === '#manager');
+  useEffect(() => {
+    function onHash() {
+      manage(location.hash === '#manager');
+    }
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
+  useEffect(() => {
+    function shine(e: PointerEvent) {
+      if (
+        e.pointerType !== 'mouse' ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.body.classList.contains('paused')
+      )
+        return;
+      const node = (e.target as Element).closest<HTMLElement>('.membership,.pass');
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      node.style.setProperty('--gleam', ((e.clientX - rect.left) / rect.width) * 100 + '%');
+      node.style.setProperty('--tilt', ((e.clientX - rect.left) / rect.width) * 6 - 3 + 'deg');
+    }
+    document.addEventListener('pointermove', shine);
+    return () => document.removeEventListener('pointermove', shine);
+  }, []);
   const { account, guests: tickets } = club;
   const count = account?.tickets.length ?? tickets.length;
   const [panel, select] = useState<'help' | 'tickets'>('help');
@@ -59,35 +87,58 @@ function App() {
     select(page);
     dialog.current?.showModal();
   }
+  if (manager)
+    return (
+      <Manager
+        exit={() => {
+          location.hash = 'top';
+          manage(false);
+        }}
+      />
+    );
   return (
     <>
+      <Premiere />
       <header>
         <nav className="wrap flex items-center justify-between">
           <a className="logo" href="#top">
             <Brand />
           </a>
+          {account?.manager && (
+            <a className="manager-link" href="#manager">
+              {tr('Manager')}
+            </a>
+          )}
           {name && <span className="user">{name}</span>}
           <div className="flex items-center nav-tools">
             <a className="room-link" href="#view">
               <Box size={18} />
-              3D auditorium
+              {tr('3D auditorium')}
             </a>
             <button
               onClick={() => open('help')}
-              aria-label="How it works"
+              aria-label={tr('How it works')}
               className="flex items-center gap-2"
             >
               <CircleHelp size={18} />
-              <span>How it works</span>
+              <span>{tr('How it works')}</span>
             </button>
             <button
-              aria-label={'My tickets' + (count ? ' · ' + count : '')}
+              aria-label={tr('My tickets') + (count ? ' · ' + count : '')}
               className="ticket-link"
               onClick={() => (account ? club.go('tickets') : open('tickets'))}
             >
               <Stub size={18} />
-              <span>My tickets</span>
+              <span>{tr('My tickets')}</span>
               {count > 0 && <b>{count}</b>}
+            </button>
+            <button
+              className="lang"
+              disabled={busy}
+              onClick={changeLocale}
+              aria-label={turkish ? 'English' : 'Türkçe'}
+            >
+              {turkish ? 'EN' : 'TR'}
             </button>
             <MemberButton club={club} />
           </div>
@@ -115,15 +166,30 @@ function App() {
         />
       </main>
       <footer className="wrap flex justify-between gap-2">
-        <span>Screening · {screening.slice(0, 8).toUpperCase()}</span>
+        <button
+          className="rerun"
+          onClick={() => {
+            localStorage.removeItem('ls:intro');
+            location.assign('/');
+          }}
+        >
+          {tr('Replay intro')}
+        </button>
+        <span>
+          {tr('Screening ·')} {screening.slice(0, 8).toUpperCase()}
+        </span>
         <a
           className="flex items-center gap-2"
           target="_blank"
           rel="noopener"
-          href="http://127.0.0.1:3000/d/lastseat/lastseat"
+          href={
+            'http://127.0.0.1:' +
+            (location.port === '8181' ? '3011' : '3000') +
+            '/d/lastseat/lastseat'
+          }
         >
           <Activity size={15} />
-          Live dashboard
+          {tr('Live dashboard')}
           <ArrowUpRight size={15} />
         </a>
       </footer>
@@ -139,8 +205,12 @@ function App() {
       >
         <section>
           <div className="flex items-center justify-between mb-5">
-            <h2 id="dialog-heading">{panel === 'help' ? 'How it works' : 'My tickets'}</h2>
-            <button className="round" aria-label="Close" onClick={() => dialog.current?.close()}>
+            <h2 id="dialog-heading">{panel === 'help' ? tr('How it works') : tr('My tickets')}</h2>
+            <button
+              className="round"
+              aria-label={tr('Close')}
+              onClick={() => dialog.current?.close()}
+            >
               <X />
             </button>
           </div>
@@ -153,7 +223,7 @@ function App() {
                   club.go('register');
                 }}
               >
-                Create an account to keep your tickets <ArrowUpRight size={16} />
+                {tr('Create an account to keep your tickets')} <ArrowUpRight size={16} />
               </button>
               {!account && club.released && (
                 <p className="release" role="status">
@@ -162,14 +232,18 @@ function App() {
               )}
               {tickets.length === 0 ? (
                 <>
-                  <p>No tickets yet. Choose a seat and run a race to issue your first ticket.</p>
+                  <p>
+                    {tr('No tickets yet. Choose a seat and run a race to issue your first ticket.')}
+                  </p>
                   <a className="pill purple" href="#seats" onClick={() => dialog.current?.close()}>
-                    Choose seat <ArrowUpRight size={17} />
+                    {tr('Choose seat')} <ArrowUpRight size={17} />
                   </a>
                 </>
               ) : (
                 <>
-                  <p>The latest 50 tickets issued in this tab. All screenings are fictional.</p>
+                  <p>
+                    {tr('The latest 50 tickets issued in this tab. All screenings are fictional.')}
+                  </p>
                   {tickets.map((t) => (
                     <WalletPass key={t.code} ticket={t} club={club} />
                   ))}
@@ -179,26 +253,34 @@ function App() {
           ) : (
             <>
               <p>
-                Choose a date and time, then select up to eight seats. Sit together finds adjacent
-                seats on one side of the aisle. Choose fares and snacks, then review and confirm. No
-                money changes hands. For the concurrency demo, open Race lab. Pick Duel for two
-                buyers or Rush for twenty. Rollback simulates a failed payment before the second
-                buyer tries.
+                {tr(
+                  'Choose a date and time, then select up to eight seats. Sit together finds adjacent seats on one side of the aisle. Choose fares and snacks, then review and confirm. No money changes hands. For the concurrency demo, open Race lab. Pick Duel for two buyers or Rush for twenty. Rollback simulates a failed payment before the second buyer tries.',
+                )}
               </p>
               <p>
-                <b>201 Created</b> means a ticket was issued. <b>409 Conflict</b> means that seat
-                was taken. A simulated payment failure returns 503. Replay the database steps and
-                inspect a specific request in Grafana.
+                <b>201 Created</b> {tr('means a ticket was issued.')} <b>409 Conflict</b>{' '}
+                {tr(
+                  'means that seat was taken. A simulated payment failure returns 503. Replay the database steps and inspect a specific request in Grafana.',
+                )}
               </p>
               <p>
-                Share the link between tabs in this browser to see changes to the seat map. Choose
-                New screening for fresh inventory.
+                {tr(
+                  'Share the link between tabs in this browser to see changes to the seat map. Choose New screening for fresh inventory.',
+                )}
               </p>
               <div className="flex gap-5">
                 <a href="/metrics" target="_blank" rel="noopener">
-                  Raw metrics ↗
+                  {tr('Raw metrics ↗')}
                 </a>
-                <a href="http://127.0.0.1:3000/d/lastseat/lastseat" target="_blank" rel="noopener">
+                <a
+                  href={
+                    'http://127.0.0.1:' +
+                    (location.port === '8181' ? '3011' : '3000') +
+                    '/d/lastseat/lastseat'
+                  }
+                  target="_blank"
+                  rel="noopener"
+                >
                   Grafana ↗
                 </a>
               </div>
@@ -211,10 +293,10 @@ function App() {
                   dialog.current?.close();
                 }}
               >
-                <label htmlFor="name">Presenter name (optional, this tab only)</label>
+                <label htmlFor="name">{tr('Presenter name (optional, this tab only)')}</label>
                 <div className="flex gap-3 mt-3">
                   <input name="name" id="name" maxLength={40} defaultValue={name} />
-                  <button>Apply</button>
+                  <button>{tr('Apply')}</button>
                 </div>
               </form>
             </>

@@ -7,12 +7,13 @@ if (!key || !/^[a-z0-9-]{1,48}$/.test(key)) {
   if (!url.searchParams.has('verify')) history.replaceState(null, '', url);
 }
 export const initialScreening = key;
-export type Inventory = { seats: string[]; taken: string[] };
+export type Inventory = { seats: string[]; taken: string[]; held?: string[]; paused?: boolean };
 export interface Result {
   error?: string;
   client: string;
   id: string;
   status: number;
+  traceId?:string;
   ms: string;
   ticket?: string;
   events?: { step: string; at: number }[];
@@ -53,6 +54,7 @@ export async function book(
     ...(await r.json()),
     client,
     status: r.status,
+    traceId:r.headers.get('x-trace-id')??undefined,
     ms: (performance.now() - start).toFixed(1),
   };
 }

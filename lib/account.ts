@@ -3,6 +3,7 @@ import { achievements, type StoredTicket } from './achievements';
 import { historyList, type Ticket } from './cinema';
 
 export interface Member {
+  manager?: boolean;
   blocked: string[];
   id: string;
   name: string;

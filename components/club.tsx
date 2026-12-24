@@ -1,3 +1,5 @@
+import { tr } from '@/lib/locale';
+import { ClubExtras } from './plus';
 import { Brand, SeatMark } from '@/components/ui/brand';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -38,7 +40,11 @@ const avatars = [Orbit, Bot, Cat, Rocket, Ghost, MoonStar];
 const labels = ['Saturn', 'Android', 'Cat', 'Rocket', 'Ghost', 'Moon'];
 const icons = [Flame, Zap, Armchair, RotateCcw, Crown];
 const date = (value: number) =>
-  new Date(value).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: 'numeric' });
+  new Date(value).toLocaleDateString(document.documentElement.lang === 'tr' ? 'tr-TR' : 'en-GB', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 function Avatar({ id }: { id: number }) {
   const Icon = avatars[id];
   return (
@@ -52,7 +58,7 @@ export function MemberButton({ club }: { club: ClubState }) {
   return (
     <button
       className={'member-button ' + (account ? 'signed' : '')}
-      aria-label={account ? 'Profile · ' + account.name : 'Sign in'}
+      aria-label={account ? 'Profile · ' + account.name : tr('Sign in')}
       onClick={() => go(account ? 'profile' : 'login')}
     >
       {account ? (
@@ -62,7 +68,7 @@ export function MemberButton({ club }: { club: ClubState }) {
         </>
       ) : (
         <>
-          Sign in
+          {tr('Sign in')}
           <ArrowUpRight size={16} />
         </>
       )}
@@ -106,29 +112,29 @@ function Access({ club }: { club: ClubState }) {
         </div>
         <div className="art-type">
           <span className="micro">
-            <Sparkles size={14} /> LASTSEAT &nbsp; / &nbsp; MEMBER
+            <Sparkles size={14} /> {tr('LASTSEAT &nbsp; / &nbsp; MEMBER')}
           </span>
-          <strong>Cinema Club</strong>
+          <strong>{tr('Cinema Club')}</strong>
           <div className="art-strip">
             <i />
-            <span>MEMBER ACCESS</span>
+            <span>{tr('MEMBER ACCESS')}</span>
           </div>
         </div>
       </div>
       <div className="credentials">
         <div className={'club-switch ' + (register ? 'is-new' : '')}>
           <button aria-pressed={!register} disabled={pending} onClick={() => go('login')}>
-            Sign in
+            {tr('Sign in')}
           </button>
           <button aria-pressed={register} disabled={pending} onClick={() => go('register')}>
-            Register
+            {tr('Register')}
           </button>
         </div>
-        <h2 id="club-title">{register ? 'Join the club.' : 'Welcome back.'}</h2>
+        <h2 id="club-title">{register ? tr('Join the club.') : tr('Welcome back.')}</h2>
         <p>
           {register
-            ? 'Save your tickets, pick a favourite seat and unlock achievements.'
-            : 'Sign in to see your tickets and achievements.'}
+            ? tr('Save your tickets, pick a favourite seat and unlock achievements.')
+            : tr('Sign in to see your tickets and achievements.')}
         </p>
         <form
           key={String(register)}
@@ -141,7 +147,7 @@ function Access({ club }: { club: ClubState }) {
             });
           }}
         >
-          <label htmlFor="handle">Username</label>
+          <label htmlFor="handle">{tr('Username')}</label>
           <div className="club-field">
             <UserRound size={17} />
             <input
@@ -152,11 +158,11 @@ function Access({ club }: { club: ClubState }) {
               required
               maxLength={24}
               pattern="[a-zA-Z0-9_]{3,24}"
-              title="3–24 letters, digits or underscores"
-              placeholder={register ? 'Choose a username' : 'Your username'}
+              title={tr('3–24 letters, digits or underscores')}
+              placeholder={register ? tr('Choose a username') : tr('Your username')}
             />
           </div>
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{tr('Password')}</label>
           <div className="club-field">
             <KeyRound size={17} />
             <input
@@ -167,24 +173,24 @@ function Access({ club }: { club: ClubState }) {
               maxLength={128}
               type={visible ? 'text' : 'password'}
               autoComplete={register ? 'new-password' : 'current-password'}
-              placeholder={register ? 'At least 12 characters' : 'Your password'}
+              placeholder={register ? tr('At least 12 characters') : tr('Your password')}
             />
             <button
               type="button"
-              aria-label={visible ? 'Hide password' : 'Show password'}
+              aria-label={visible ? tr('Hide password') : tr('Show password')}
               onClick={() => reveal(!visible)}
             >
               {visible ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{tr(error)}</p>}
           <button className="club-primary" disabled={pending}>
-            {pending ? 'Please wait…' : register ? 'Create account' : 'Sign in'}
+            {pending ? tr('Please wait…') : register ? tr('Create account') : tr('Sign in')}
             <ArrowRight size={18} />
           </button>
         </form>
         <button disabled={pending} className="guest-link" onClick={() => go(null)}>
-          Continue as guest <ArrowUpRight size={15} />
+          {tr('Continue as guest')} <ArrowUpRight size={15} />
         </button>
       </div>
     </div>
@@ -196,9 +202,9 @@ function Edit({ member, club }: { member: Member; club: ClubState }) {
     <div className="edit-box">
       <button className="club-link" onClick={() => club.go('profile')}>
         <ChevronLeft size={16} />
-        Profile
+        {tr('Profile')}
       </button>
-      <h2 id="club-title">Edit profile</h2>
+      <h2 id="club-title">{tr('Edit profile')}</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -211,7 +217,7 @@ function Edit({ member, club }: { member: Member; club: ClubState }) {
         }}
       >
         <fieldset>
-          <legend>Avatar</legend>
+          <legend>{tr('Avatar')}</legend>
           <div className="portraits">
             {avatars.map((_, i) => (
               <button
@@ -226,16 +232,16 @@ function Edit({ member, club }: { member: Member; club: ClubState }) {
             ))}
           </div>
         </fieldset>
-        <label htmlFor="display">Display name</label>
+        <label htmlFor="display">{tr('Display name')}</label>
         <div className="club-field">
           <UserRound size={17} />
           <input id="display" name="name" maxLength={32} required defaultValue={member.name} />
         </div>
-        <label htmlFor="fav">Favourite seat</label>
+        <label htmlFor="fav">{tr('Favourite seat')}</label>
         <div className="club-field">
           <Armchair size={17} />
           <select name="seat" id="fav" defaultValue={member.favorite || ''}>
-            <option value="">No preference</option>
+            <option value="">{tr('No preference')}</option>
             {Array.from('ABCDEF', (row) => (
               <optgroup key={row} label={'Row ' + row}>
                 {Array.from({ length: 10 }, (_, i) => row + (i + 1))
@@ -247,10 +253,10 @@ function Edit({ member, club }: { member: Member; club: ClubState }) {
             ))}
           </select>
         </div>
-        <p>Selected when available on your next visit.</p>
+        <p>{tr('Selected when available on your next visit.')}</p>
         {club.error && <p role="alert">{club.error}</p>}
         <button disabled={club.pending} className="club-primary">
-          Save changes <Check size={18} />
+          {tr('Save changes')} <Check size={18} />
         </button>
       </form>
     </div>
@@ -265,14 +271,14 @@ function Archive({ member, club }: { member: Member; club: ClubState }) {
           <WalletPass ticket={t} club={club} />
           <div className="ticket-caption">
             <span>
-              {t.mode} · {date(t.issued)}
+              {tr(t.mode)} · {date(t.issued)}
             </span>
             <a
               href={'/?screening=' + t.screening + '#seats'}
               onClick={() => club.go(null)}
               title={'Revisit screening ' + t.screening}
             >
-              Seat map
+              {tr('Seat map')}
               <ArrowUpRight size={14} />
             </a>
           </div>
@@ -280,16 +286,16 @@ function Archive({ member, club }: { member: Member; club: ClubState }) {
       ))}
       {member.tickets.length > limit && (
         <button className="club-link" onClick={() => more(limit + 6)}>
-          Show more tickets
+          {tr('Show more tickets')}
         </button>
       )}
     </div>
   ) : (
     <div className="empty-archive">
       <Film />
-      <h3>Your collection starts here.</h3>
+      <h3>{tr('Your collection starts here.')}</h3>
       <a href="#seats" onClick={() => club.go(null)}>
-        Choose a seat <ArrowRight size={16} />
+        {tr('Choose a seat')} <ArrowRight size={16} />
       </a>
     </div>
   );
@@ -298,25 +304,27 @@ function Profile({ club, member: m }: { club: ClubState; member: Member }) {
   const { go, submit, guests, page, pending, error } = club;
   const awards = achievements(m.tickets);
   const total = awards.filter((a) => a.win).length;
+  const key = 'ls:finish:' + m.id;
+  const [finish, setFinish] = useState(() => localStorage.getItem(key) ?? 'afterlight');
   const archive = page === 'tickets';
   return (
     <div className="profile-box">
       <div className="profile-tools">
-        <h2 id="club-title">My profile</h2>
+        <h2 id="club-title">{tr('My profile')}</h2>
         <button className="club-link" disabled={pending} onClick={() => submit('logout')}>
           <LogOut size={15} />
-          Sign out
+          {tr('Sign out')}
         </button>
       </div>
-      <div className={'membership tone-' + m.avatar}>
+      <div data-finish={finish} className={'membership tone-' + m.avatar}>
         <Galaxy />
         <div className="badge-head">
           <span className="micro">
-            <SeatMark /> CINEMA CLUB
+            <SeatMark /> {tr('CINEMA CLUB')}
           </span>
           <button className="edit-pill" onClick={() => go('edit')}>
             <Pencil size={13} />
-            Edit profile
+            {tr('Edit profile')}
           </button>
         </div>
         <div className="identity">
@@ -328,39 +336,59 @@ function Profile({ club, member: m }: { club: ClubState; member: Member }) {
         </div>
         <div className="member-stats">
           <div>
-            Member since<b>{date(m.joined)}</b>
+            {tr('Member since')}
+            <b>{date(m.joined)}</b>
           </div>
           <div>
-            Favourite seat<b>{m.favorite || '—'}</b>
+            {tr('Favourite seat')}
+            <b>{m.favorite || '—'}</b>
           </div>
           <div>
-            Tickets<b>{m.tickets.length}</b>
+            {tr('Tickets')}
+            <b>{m.tickets.length}</b>
           </div>
           <div className="stripe" aria-hidden />
         </div>
       </div>
+      <div className="finish">
+        {tr('Card finish')}
+        {['afterlight', 'nightshift', 'sunward'].map((id) => (
+          <button
+            key={id}
+            data-finish={id}
+            aria-label={id}
+            aria-pressed={id === finish}
+            onClick={() => {
+              localStorage.setItem(key, id);
+              setFinish(id);
+            }}
+          />
+        ))}
+      </div>
+      <ClubExtras member={m} />
       {guests.length > 0 && (
         <div className="transfer">
           <span>
-            {guests.length} guest ticket{guests.length === 1 ? '' : 's'} in this tab
+            {guests.length} {tr('guest ticket')}
+            {guests.length === 1 ? '' : 's'} {tr('in this tab')}
           </span>
           <button
             disabled={pending}
             onClick={() => submit('import', { codes: guests.map((t) => t.code) })}
           >
-            Save to account <ArrowRight size={15} />
+            {tr('Save to account')} <ArrowRight size={15} />
           </button>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{tr(error)}</p>}
       <div className="collection-tabs">
         <button aria-pressed={!archive} onClick={() => go('profile')}>
           <Trophy size={17} />
-          Achievements <span>{total}/5</span>
+          {tr('Achievements')} <span>{total}/5</span>
         </button>
         <button aria-pressed={archive} onClick={() => go('tickets')}>
           <Ticket size={17} />
-          My tickets <span>{m.tickets.length}</span>
+          {tr('My tickets')} <span>{m.tickets.length}</span>
         </button>
       </div>
       {archive && club.released && (
@@ -375,28 +403,30 @@ function Profile({ club, member: m }: { club: ClubState; member: Member }) {
           {awards.map(({ name, hint, win, progress }, i) => {
             const Icon = icons[i];
             return (
-              <div key={name} className={'award tone-' + (i + 1) + (win ? ' unlocked' : '')}>
+              <div key={tr(name)} className={'award tone-' + (i + 1) + (win ? ' unlocked' : '')}>
                 <div className="medal">
                   <Icon size={21} />
                 </div>
                 <div>
-                  <h3>{name}</h3>
+                  <h3>{tr(name)}</h3>
                   <div>
                     {win
                       ? filmFor(win.screening).title +
                         ' · ' +
-                        win.mode +
-                        ' · Seat ' +
+                        tr(win.mode) +
+                        ' · ' +
+                        tr('Seat') +
+                        ' ' +
                         win.seat +
                         ' · ' +
                         date(win.issued)
-                      : hint}
+                      : tr(hint)}
                   </div>
                 </div>
                 {win ? (
                   <span className="earned">
                     <Check size={14} />
-                    Unlocked
+                    {tr('Unlocked')}
                   </span>
                 ) : progress !== undefined ? (
                   <div className="xp">
@@ -436,7 +466,7 @@ export function Club({ club }: { club: ClubState }) {
         <button className="award-pop" onClick={() => go('profile')}>
           <Trophy />
           <span aria-live="polite">
-            <small>Achievement unlocked</small>
+            <small>{tr('Achievement unlocked')}</small>
             {notice}
           </span>
           <ArrowUpRight size={16} />
@@ -459,7 +489,7 @@ export function Club({ club }: { club: ClubState }) {
           <div className="club-inner">
             <button
               disabled={pending}
-              aria-label="Close"
+              aria-label={tr('Close')}
               className="club-close round"
               onClick={() => go(null)}
             >

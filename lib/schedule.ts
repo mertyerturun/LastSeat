@@ -9,8 +9,11 @@ export function upcoming(screen: string, date?: string) {
   return '';
 }
 export const shortDate = (s: string) =>
-  new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  });
+  new Date(s + 'T12:00:00Z').toLocaleDateString(
+    typeof document !== 'undefined' && document.documentElement.lang === 'tr' ? 'tr-TR' : 'en-GB',
+    {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    },
+  );

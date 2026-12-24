@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import { Component, type ReactNode, useEffect, useState, useRef } from 'react';
 import type { Application } from '@splinetool/runtime';
 import { Pause, Play, ArrowDown, Volume2, VolumeX, X } from 'lucide-react';
@@ -194,7 +195,7 @@ export function SplineSceneBasic({
               </button>
               <button
                 className="round"
-                aria-label="Close teaser"
+                aria-label={tr('Close teaser')}
                 ref={closeButton}
                 onClick={() => setTeaser(false)}
               >
@@ -202,7 +203,7 @@ export function SplineSceneBasic({
               </button>
             </div>
             <div className="caption" key={shot}>
-              {captions[shot]}
+              {tr(captions[shot])}
             </div>
             <div className="progress" />
           </div>
@@ -210,31 +211,33 @@ export function SplineSceneBasic({
           <div className="wrap film">
             <div className="kicker flex items-center gap-3">
               <span />
-              Now showing <StepFilm film={film} change={change} disabled={disabled} />
+              {tr('Now showing')} <StepFilm film={film} change={change} disabled={disabled} />
             </div>
-            <h1 aria-live="polite">{film.title}</h1>
+            <h1 lang="en" aria-live="polite">
+              {film.title}
+            </h1>
             <div className="meta flex items-center">
               <b>{film.rating}</b>2026
               <i />
-              {film.genre}
+              {tr(film.genre)}
               <i />
               {film.runtime}
               <i />
-              English
+              {tr('English')}
             </div>
-            <p>{film.description}</p>
+            <p>{tr(film.description)}</p>
             <div className="flex items-center actions">
               <a className="white pill" href="#seats">
-                Get tickets <ArrowDown size={17} />
+                {tr('Get tickets')} <ArrowDown size={17} />
               </a>
               <button ref={trailerButton} className="glass pill" onClick={start}>
                 <Play size={15} fill="currentColor" />
-                Play teaser
+                {tr('Play teaser')}
               </button>
             </div>
             <button
               className="round motion"
-              aria-label={paused ? 'Play animations' : 'Pause animations'}
+              aria-label={paused ? tr('Play animations') : tr('Pause animations')}
               onClick={() => pause(!paused)}
             >
               {paused ? <Play /> : <Pause />}

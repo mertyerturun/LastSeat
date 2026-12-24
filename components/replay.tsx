@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import { useState, useEffect } from 'react';
 import { ArrowUpRight, Play, Pause, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
 import { modes, type Result } from '@/lib/cinema';
@@ -16,18 +17,18 @@ export function Replay({ races }: { races: Race[] }) {
     <section id="replay" className="wrap replay">
       <div className="overline">
         <span />
-        Transaction replay
+        {tr('Transaction replay')}
       </div>
       <div className="feature-title">
-        <h2>Inside the race</h2>
+        <h2>{tr('Inside the race')}</h2>
         <select
-          aria-label="Race history"
+          aria-label={tr('Race history')}
           value={which}
           onChange={(e) => set(Number(e.target.value))}
         >
           {races.map((r, i) => (
             <option value={i} key={i}>
-              {r.seat} · {modes[r.mode].name} · {r.time}
+              {r.seat} · {tr(modes[r.mode].name)} · {r.time}
             </option>
           ))}
         </select>
@@ -52,7 +53,7 @@ function Timeline({ race }: { race: Race }) {
     return () => clearTimeout(timer);
   }, [index, playing, events.length]);
   if (!events.length)
-    return <p>No database steps were returned. Check the HTTP responses above.</p>;
+    return <p>{tr('No database steps were returned. Check the HTTP responses above.')}</p>;
   const now = events[index],
     commit = events.slice(0, index + 1).find((e) => e.step === 'Commit');
   const done = index === events.length - 1;
@@ -77,7 +78,7 @@ function Timeline({ race }: { race: Race }) {
       <div className="trace-main">
         <div className="trace-title">
           <span>
-            {race.seat} · {commit ? 'Sold to ' + commit.r.client : 'No commit yet'}
+            {race.seat} · {commit ? tr('Sold to ') + commit.r.client : tr('No commit yet')}
           </span>
           <span>+{(now.at - events[0].at).toFixed(3)} ms</span>
         </div>
@@ -85,7 +86,7 @@ function Timeline({ race }: { race: Race }) {
           {events.map((e, i) => (
             <button
               key={i}
-              aria-label={'Buyer ' + e.r.client + ' · ' + e.step}
+              aria-label={tr('Buyer ') + e.r.client + ' · ' + e.step}
               aria-current={i === index ? 'step' : undefined}
               title={e.r.client + ' · ' + e.step}
               className={
@@ -106,19 +107,19 @@ function Timeline({ race }: { race: Race }) {
           min="0"
           max={events.length - 1}
           value={index}
-          aria-label="Replay step"
+          aria-label={tr('Replay step')}
           onChange={(e) => scrub(+e.target.value)}
         />
         <div className="transport">
           <button
-            aria-label="Previous step"
+            aria-label={tr('Previous step')}
             disabled={index === 0}
             onClick={() => scrub(index - 1)}
           >
             <SkipBack size={17} />
           </button>
           <button
-            aria-label={playing ? 'Pause replay' : 'Play replay'}
+            aria-label={playing ? tr('Pause replay') : tr('Play replay')}
             className="playback"
             onClick={() => {
               if (done) seek(0);
@@ -127,30 +128,37 @@ function Timeline({ race }: { race: Race }) {
           >
             {playing ? <Pause size={17} /> : done ? <RotateCcw size={18} /> : <Play size={16} />}
           </button>
-          <button aria-label="Next step" disabled={done} onClick={() => scrub(index + 1)}>
+          <button aria-label={tr('Next step')} disabled={done} onClick={() => scrub(index + 1)}>
             <SkipForward size={17} />
           </button>
           <small>
-            Step {index + 1} / {events.length} · {finished} conflicts
+            {tr('Step')} {index + 1} / {events.length} · {finished} {tr('conflicts')}
           </small>
         </div>
-        <small>Server timestamps · Steps spaced evenly for playback.</small>
+        <small>{tr('Server timestamps · Steps spaced evenly for playback.')}</small>
       </div>
       <div className="trace-info">
         <span>
-          Buyer {now.r.client} · HTTP {now.r.status}
+          {tr('Buyer')} {now.r.client} · HTTP {now.r.status}
         </span>
         <h3>{now.step}</h3>
-        <p>{descriptions[now.step]}</p>
+        <p>{tr(descriptions[now.step])}</p>
+        {now.r.traceId && (
+          <a href={'http://127.0.0.1:16686/trace/' + now.r.traceId} target="_blank" rel="noopener">
+            Jaeger <ArrowUpRight size={15} />
+          </a>
+        )}
         <a
           href={
-            'http://127.0.0.1:3000/d/lastseat/lastseat?from=now-24h&to=now&var-search=' +
+            'http://127.0.0.1:' +
+            (location.port === '8181' ? '3011' : '3000') +
+            '/d/lastseat/lastseat?from=now-24h&to=now&var-search=' +
             encodeURIComponent(now.r.id)
           }
           target="_blank"
           rel="noopener"
         >
-          Find request in Grafana <ArrowUpRight size={15} />
+          {tr('Find request in Grafana')} <ArrowUpRight size={15} />
         </a>
       </div>
     </div>

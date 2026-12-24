@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import { useEffect, useState, useRef } from 'react';
 import {
   Lamp,
@@ -112,12 +113,12 @@ export function Perspective({
     <section className="wrap perspective" id="view">
       <div className="overline">
         <span />
-        Screen {film.screen} · {film.title}
+        {tr('Screen')} {film.screen} · {film.title}
       </div>
       <div className="feature-title">
-        <h2>From your seat</h2>
+        <h2>{tr('From your seat')}</h2>
         <a href="#seats">
-          Seat map <ArrowUp size={15} />
+          {tr('Seat map')} <ArrowUp size={15} />
         </a>
       </div>
       <div className="experience">
@@ -133,17 +134,21 @@ export function Perspective({
           <canvas aria-label={'Virtual view from ' + seat} ref={node} tabIndex={0} />
           {status !== 'ready' && (
             <div className="standby">
-              {fallback ? '3D unavailable · Viewing angles below' : 'Opening the auditorium…'}
+              {fallback
+                ? tr('3D unavailable · Viewing angles below')
+                : tr('Opening the auditorium…')}
             </div>
           )}
           <div className="view-hud">
-            <strong>Seat {seat}</strong>
+            <strong>
+              {tr('Seat')} {seat}
+            </strong>
             <div>
               {status === 'ready' && (
                 <>
                   <button
-                    title="House lights"
-                    aria-label="House lights"
+                    title={tr('House lights')}
+                    aria-label={tr('House lights')}
                     aria-pressed={lit}
                     onClick={() => {
                       light(!lit);
@@ -153,8 +158,8 @@ export function Perspective({
                     <Lamp />
                   </button>
                   <button
-                    title="Center camera"
-                    aria-label="Center camera"
+                    title={tr('Center camera')}
+                    aria-label={tr('Center camera')}
                     onClick={() => room.current?.center()}
                   >
                     <Scan />
@@ -174,63 +179,70 @@ export function Perspective({
             <button
               disabled={disabled || !open.length}
               onClick={() => jump(-1)}
-              aria-label="Previous open seat"
+              aria-label={tr('Previous open seat')}
             >
               <ChevronLeft />
             </button>
             <span>
-              {!fallback && <Move size={15} />} {fallback ? 'Browse seats' : 'Drag to look around'}
+              {!fallback && <Move size={15} />}{' '}
+              {fallback ? tr('Browse seats') : tr('Drag to look around')}
             </span>
             <button
               disabled={disabled || !open.length}
               onClick={() => jump(1)}
-              aria-label="Next open seat"
+              aria-label={tr('Next open seat')}
             >
               <ChevronRight />
             </button>
           </div>
         </div>
         <div className="guide">
-          <h3>Find your sweet spot</h3>
+          <h3>{tr('Find your sweet spot')}</h3>
           <div className="switches">
             {profiles.map((p, i) => (
               <button
-                key={p.title}
+                key={tr(p.title)}
                 aria-pressed={preset === i}
                 disabled={disabled || !open.length}
                 onClick={() => choosePreset(i)}
               >
-                {p.title}
+                {tr(p.title)}
               </button>
             ))}
           </div>
-          <p>{profiles[preset].description}</p>
+          <p>{tr(profiles[preset].description)}</p>
           <div className="reading" aria-live="polite" aria-atomic="true" key={seat}>
-            <span className="sr-only">Seat {seat}</span>
+            <span className="sr-only">
+              {tr('Seat')} {seat}
+            </span>
             <div>
-              <b>{pos.distance.toFixed(1)} m</b>To screen
+              <b>{pos.distance.toFixed(1)} m</b>
+              {tr('To screen')}
             </div>
             <div>
-              <b>{pos.angle.toFixed(0)}°</b>Screen width
+              <b>{pos.angle.toFixed(0)}°</b>
+              {tr('Screen width')}
             </div>
             <div>
-              <b>{pos.offset.toFixed(0)}°</b>Off center
+              <b>{pos.offset.toFixed(0)}°</b>
+              {tr('Off center')}
             </div>
           </div>
           {selected && best && best === seat ? (
             <a className="pill glass" href="#seats">
               <Sparkles size={16} />
-              Best match · {seat}
+              {tr('Best match ·')} {seat}
               <ArrowUp size={15} />
             </a>
           ) : (
             <button className="pill glass" disabled={disabled || !best} onClick={() => pick(best)}>
               <Sparkles size={16} />
-              {!best ? 'Sold out' : 'Select best match · ' + best}
+              {!best ? tr('Sold out') : tr('Select best match · ') + best}
             </button>
           )}
           <small>
-            Model estimates · Targets {profiles[preset].target}° and favors central seats.
+            {tr('Model estimates · Targets')} {profiles[preset].target}
+            {tr('° and favors central seats.')}
           </small>
         </div>
       </div>

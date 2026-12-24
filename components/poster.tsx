@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import { Download, Image as Picture, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { filmFor } from '@/lib/films';
@@ -34,13 +35,13 @@ export function Poster({ screening, seat }: { screening: string; seat: string })
     <>
       <button
         className="poster-link"
-        aria-label={'Souvenir poster for ' + seat}
+        aria-label={tr('Souvenir poster for ') + seat}
         onClick={() => {
           setOpen(true);
           modal.current?.showModal();
         }}
       >
-        <Picture size={15} /> Souvenir poster
+        <Picture size={15} /> {tr('Souvenir poster')}
       </button>
       <dialog
         ref={modal}
@@ -61,19 +62,19 @@ export function Poster({ screening, seat }: { screening: string; seat: string })
             <>
               <img src={url} alt={film.title + ' collector poster, seat ' + seat} />
               <a href={url} download={'LastSeat-' + film.id + '-' + seat + '.png'}>
-                <Download size={17} /> Save poster
+                <Download size={17} /> {tr('Save poster')}
               </a>
-              <p>1080 × 1620 PNG · No QR or ticket code</p>
+              <p>{tr('1080 × 1620 PNG · No QR or ticket code')}</p>
             </>
           ) : (
             <p role="status">
               {failed
                 ? 'Could not load the artwork. Close and try again.'
-                : 'Printing your poster…'}
+                : tr('Printing your poster…')}
             </p>
           )}
           <button className="close-poster" onClick={() => modal.current?.close()}>
-            <X size={14} /> Close poster
+            <X size={14} /> {tr('Close poster')}
           </button>
         </div>
       </dialog>

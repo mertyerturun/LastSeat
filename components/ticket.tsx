@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import { Poster } from './poster';
 import { Brand, SeatMark } from '@/components/ui/brand';
 import { X, Maximize2, TicketX, TicketCheck, RefreshCw } from 'lucide-react';
@@ -8,12 +9,22 @@ import { filmFor } from '@/lib/films';
 import type { Ticket } from '@/lib/cinema';
 import { showInfo } from '../src/boxoffice';
 import { shortDate } from '@/lib/schedule';
-export function Pass({ seat, screening, code, buyer, fare, price, extras, orderId, usedAt }: Ticket) {
+export function Pass({
+  seat,
+  screening,
+  code,
+  buyer,
+  fare,
+  price,
+  extras,
+  orderId,
+  usedAt,
+}: Ticket) {
   const show = showInfo(screening);
   const addOns = extras
     ? Object.entries(JSON.parse(extras))
         .filter(([, value]) => value)
-        .map(([k, v]) => v + ' × ' + k)
+        .map(([k, v]) => v + ' × ' + tr(k))
         .join(', ')
     : '';
   const film = filmFor(screening);
@@ -23,31 +34,40 @@ export function Pass({ seat, screening, code, buyer, fare, price, extras, orderI
       <div className="pass-main">
         <div className="flex items-center gap-2">
           <SeatMark />
-          {fare ? fare + ' · ₺' + price : code ? 'Admit one · Buyer ' + buyer : 'Ticket preview'}
+          {fare
+            ? tr(fare) + ' · ₺' + price
+            : code
+              ? tr('Admit one · Buyer ') + buyer
+              : tr('Ticket preview')}
         </div>
-        <h3>{film.title}</h3>
+        <h3 lang="en">{film.title}</h3>
         <div className="flex justify-between facts">
           <span>
-            Screen<b>{film.screen}</b>
+            {tr('Screen')}
+            <b>{film.screen}</b>
           </span>
           <span>
-            {show ? shortDate(show.date) : 'Time'}
+            {show ? shortDate(show.date) : tr('Time')}
             <b>{show?.time ?? film.time}</b>
           </span>
           <span>
-            Seat<b>{seat || '—'}</b>
+            {tr('Seat')}
+            <b>{seat || '—'}</b>
           </span>
         </div>
         {orderId && (
           <div className="order-foot">
-            Order {orderId.slice(0, 8)}
-            {addOns && ' · Shared ' + addOns}
+            {tr('Order')} {orderId.slice(0, 8)}
+            {addOns && tr(' · Shared ') + addOns}
           </div>
         )}
       </div>
       <div className="perf" />
       {usedAt ? (
-        <div className="used-stamp"><TicketCheck size={26} />USED</div>
+        <div className="used-stamp">
+          <TicketCheck size={26} />
+          {tr('USED')}
+        </div>
       ) : code ? (
         <TicketQR code={code} seat={seat} screening={screening} />
       ) : (
@@ -70,13 +90,27 @@ export function Pass({ seat, screening, code, buyer, fare, price, extras, orderI
 }
 
 async function scanOrigin() {
-  if (['http://127.0.0.1:8080', 'http://localhost:8080'].includes(location.origin)) {
+  if (
+    [
+      'http://127.0.0.1:8080',
+      'http://localhost:8080',
+      'http://localhost:8181',
+      'http://127.0.0.1:8181',
+    ].includes(location.origin)
+  ) {
     try {
       const response = await fetch('http://127.0.0.1:8089/wifi', {
-        credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(1200),
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(1200),
       });
       const host = await response.text();
-      if (response.ok && /^http:\/\/(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}:8089$/.test(host))
+      if (
+        response.ok &&
+        /^http:\/\/(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}:8089$/.test(
+          host,
+        )
+      )
         return host;
     } catch {
       // The optional Wi-Fi verifier is stopped.
@@ -109,7 +143,7 @@ function TicketQR({ code, seat, screening }: Pick<Ticket, 'code' | 'seat' | 'scr
       <button
         disabled={!url}
         onClick={() => modal.current?.showModal()}
-        aria-label={'Enlarge QR for ' + seat}
+        aria-label={tr('Enlarge QR for ') + seat}
       >
         {url && <QRCodeSVG value={url} marginSize={4} level="M" size={140} />}
         <span>
@@ -119,26 +153,36 @@ function TicketQR({ code, seat, screening }: Pick<Ticket, 'code' | 'seat' | 'scr
       <dialog
         ref={modal}
         className="qr-view"
-        aria-label="Ticket QR"
+        aria-label={tr('Ticket QR')}
         onClick={(e) => {
           e.stopPropagation();
           if (e.target === e.currentTarget) modal.current?.close();
         }}
       >
         <div>
-          <button className="round" aria-label="Close QR" onClick={() => modal.current?.close()}>
+          <button
+            className="round"
+            aria-label={tr('Close QR')}
+            onClick={() => modal.current?.close()}
+          >
             <X />
           </button>
-          <small><Brand /> ADMIT ONE</small>
+          <small>
+            <Brand /> {tr('ADMIT ONE')}
+          </small>
           <h2>{film.title}</h2>
           <p>
             {show ? shortDate(show.date) + ' · ' : ''}
-            {show?.time ?? film.time} · Screen {film.screen} · Seat {seat}
+            {show?.time ?? film.time} {tr('· Screen')} {film.screen} {tr('· Seat')} {seat}
           </p>
           {url && <QRCodeSVG value={url} marginSize={4} level="M" size={290} />}
-          <p>{url.startsWith(location.origin + '/') ? 'This computer only' : 'Scan on the same Wi-Fi'}</p>
+          <p>
+            {url.startsWith(location.origin + '/')
+              ? tr('This computer only')
+              : tr('Scan on the same Wi-Fi')}
+          </p>
           <a href={url} target="_blank" rel="noopener">
-            Check ticket status ↗
+            {tr('Check ticket status ↗')}
           </a>
         </div>
       </dialog>
@@ -159,7 +203,9 @@ export function WalletPass({ ticket, club }: { ticket: Ticket; club: ClubState }
       try {
         const status = await ticketStatus(await token);
         if (live && status.usedAt) setStamp(status.usedAt);
-      } catch { /* Retry on focus or the next tick. */ }
+      } catch {
+        /* Retry on focus or the next tick. */
+      }
     }
     void sync();
     const timer = setInterval(sync, 5000);
@@ -179,19 +225,20 @@ export function WalletPass({ ticket, club }: { ticket: Ticket; club: ClubState }
         {(!ask || !!usedAt || past) && <Poster screening={ticket.screening} seat={ticket.seat} />}
         {usedAt ? (
           <div className="past-show" role="status">
-            <TicketCheck size={16} /> Ticket used · {new Date(usedAt).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}
+            <TicketCheck size={16} /> {tr('Ticket used ·')}{' '}
+            {new Date(usedAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}
           </div>
         ) : past ? (
-          <div className="past-show">Screening started</div>
+          <div className="past-show">{tr('Screening started')}</div>
         ) : ask ? (
           <div className="cancel-check">
             <b>
-              Cancel {filmFor(ticket.screening).title} · {ticket.seat}?
+              {tr('Cancel')} {filmFor(ticket.screening).title} · {ticket.seat}?
             </b>
-            <p>Only this seat will be released. This QR code will stop working.</p>
+            <p>{tr('Only this seat will be released. This QR code will stop working.')}</p>
             <div>
               <button disabled={club.pending} onClick={() => setAsk(false)}>
-                Keep ticket
+                {tr('Keep ticket')}
               </button>
               <button
                 className="cancel-yes"
@@ -201,7 +248,7 @@ export function WalletPass({ ticket, club }: { ticket: Ticket; club: ClubState }
                   setAsk(false);
                 }}
               >
-                Confirm cancellation
+                {tr('Confirm cancellation')}
               </button>
             </div>
           </div>
@@ -209,14 +256,14 @@ export function WalletPass({ ticket, club }: { ticket: Ticket; club: ClubState }
           <button
             className="cancel-link"
             disabled={club.pending}
-            aria-label={'Cancel ticket ' + ticket.seat}
+            aria-label={tr('Cancel ticket ') + ticket.seat}
             onClick={() => {
               club.setReleased('');
               setAsk(true);
             }}
           >
             <TicketX size={15} />
-            Cancel ticket
+            {tr('Cancel ticket')}
           </button>
         )}
       </div>
@@ -226,7 +273,15 @@ export function WalletPass({ ticket, club }: { ticket: Ticket; club: ClubState }
 
 type Check = {
   staff?: boolean;
-  status: 'valid' | 'cancelled' | 'unknown' | 'expired' | 'checking' | 'offline' | 'admitted' | 'used';
+  status:
+    | 'valid'
+    | 'cancelled'
+    | 'unknown'
+    | 'expired'
+    | 'checking'
+    | 'offline'
+    | 'admitted'
+    | 'used';
   usedAt?: number;
   seat?: string;
   screening?: string;
@@ -244,7 +299,7 @@ async function ticketStatus(token: string, confirm = false): Promise<Check> {
   return response.json();
 }
 
-function GateLogin({active, changed}: {active: boolean; changed: (active: boolean) => void}) {
+function GateLogin({ active, changed }: { active: boolean; changed: (active: boolean) => void }) {
   const [error, message] = useState('');
   const [busy, wait] = useState(false);
   async function submit(code?: FormDataEntryValue | null) {
@@ -252,8 +307,9 @@ function GateLogin({active, changed}: {active: boolean; changed: (active: boolea
     message('');
     try {
       const res = await fetch('/api/staff', {
-        method: 'POST', headers: { 'Content-Type':'application/json' },
-        body: JSON.stringify(active ? {action:'logout'} : {action:'login',code}),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(active ? { action: 'logout' } : { action: 'login', code }),
         signal: AbortSignal.timeout(6000),
       });
       if (!res.ok) return message('Kod hatalı veya süresi dolmuş. Yeni bir kod deneyin.');
@@ -264,25 +320,46 @@ function GateLogin({active, changed}: {active: boolean; changed: (active: boolea
       wait(false);
     }
   }
-  return <section className="gate-login">
-    {active ? <>
-      <small>GÖREVLİ</small>
-      <button disabled={busy} onClick={()=>submit()}>Çıkış yap</button>
-    </> : <details>
-      <summary>Görevli girişi</summary>
-      <form onSubmit={e=>{
-        e.preventDefault();
-        void submit(new FormData(e.currentTarget).get('code'));
-        e.currentTarget.reset();
-      }}>
-        <label>Tek kullanımlık görevli kodu
-          <input name="code" type="password" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{8}" maxLength={8}/>
-        </label>
-        <button className="pill purple" disabled={busy}>Oturum aç</button>
-      </form>
-    </details>}
-    {error && <p role="alert">{error}</p>}
-  </section>
+  return (
+    <section className="gate-login">
+      {active ? (
+        <>
+          <small>GÖREVLİ</small>
+          <button disabled={busy} onClick={() => submit()}>
+            Çıkış yap
+          </button>
+        </>
+      ) : (
+        <details>
+          <summary>Görevli girişi</summary>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit(new FormData(e.currentTarget).get('code'));
+              e.currentTarget.reset();
+            }}
+          >
+            <label>
+              Tek kullanımlık görevli kodu
+              <input
+                name="code"
+                type="password"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                pattern="[0-9]{8}"
+                maxLength={8}
+              />
+            </label>
+            <button className="pill purple" disabled={busy}>
+              Oturum aç
+            </button>
+          </form>
+        </details>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
 }
 
 export function Verify({ token }: { token: string }) {
@@ -296,7 +373,7 @@ export function Verify({ token }: { token: string }) {
     try {
       set(await ticketStatus(token, true));
     } catch {
-      set({status:'offline'});
+      set({ status: 'offline' });
     } finally {
       busy(false);
       submitting.current = false;
@@ -323,21 +400,23 @@ export function Verify({ token }: { token: string }) {
     };
   }, [version, token, pending, check.status === 'admitted', check.status === 'used']);
   const messages = {
-    valid: 'Valid ticket',
+    valid: tr('Valid ticket'),
     admitted: 'Giriş onaylandı',
     used: 'Bilet kullanılmış',
-    cancelled: 'Ticket cancelled',
-    unknown: 'Ticket not found',
-    expired: 'Screening started',
-    checking: 'Checking ticket…',
-    offline: 'Unable to verify',
+    cancelled: tr('Ticket cancelled'),
+    unknown: tr('Ticket not found'),
+    expired: tr('Screening started'),
+    checking: tr('Checking ticket…'),
+    offline: tr('Unable to verify'),
   };
   const film = check.screening && filmFor(check.screening),
     show = check.screening && showInfo(check.screening);
   return (
     <main className="verify">
       <div>
-        <small><Brand /> TICKET CHECK</small>
+        <small>
+          <Brand /> {tr('TICKET CHECK')}
+        </small>
         {check.status === 'valid' || check.status === 'admitted' ? (
           <TicketCheck size={54} color="#92edce" />
         ) : check.status === 'checking' ? (
@@ -350,25 +429,37 @@ export function Verify({ token }: { token: string }) {
           <p>
             {film.title} · {show ? shortDate(show.date) + ' · ' + show.time : film.time}
             <br />
-            Screen {film.screen} · Seat {check.seat}
+            {tr('Screen')} {film.screen} {tr('· Seat')} {check.seat}
           </p>
         )}
-        {check.usedAt && <p>{new Date(check.usedAt).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · İstanbul</p>}
-        {check.status === 'valid' && check.staff && <>
-          <button className="pill purple" disabled={pending} onClick={confirmEntry}>
-            <TicketCheck size={18} /> Girişi onayla
+        {check.usedAt && (
+          <p>
+            {new Date(check.usedAt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })} ·
+            İstanbul
+          </p>
+        )}
+        {check.status === 'valid' && check.staff && (
+          <>
+            <button className="pill purple" disabled={pending} onClick={confirmEntry}>
+              <TicketCheck size={18} /> Girişi onayla
+            </button>
+            <p>Onaydan sonra bilet iptal edilemez ve tekrar kullanılamaz.</p>
+          </>
+        )}
+        {!check.usedAt && (
+          <button disabled={pending} className="pill glass" onClick={() => retry((i) => i + 1)}>
+            <RefreshCw size={15} />
+            {tr('Check again')}
           </button>
-          <p>Onaydan sonra bilet iptal edilemez ve tekrar kullanılamaz.</p>
-        </>}
-        {!check.usedAt && <button disabled={pending} className="pill glass" onClick={() => retry((i) => i + 1)}>
-          <RefreshCw size={15} />
-          Check again
-        </button>}
-        <GateLogin active={!!check.staff} changed={staff=>{
-          set(prev=>({...prev,staff}));
-          retry(i=>i+1);
-        }}/>
-        <a href="/">Back to LastSeat</a>
+        )}
+        <GateLogin
+          active={!!check.staff}
+          changed={(staff) => {
+            set((prev) => ({ ...prev, staff }));
+            retry((i) => i + 1);
+          }}
+        />
+        <a href="/">{tr('Back to LastSeat')}</a>
       </div>
     </main>
   );
