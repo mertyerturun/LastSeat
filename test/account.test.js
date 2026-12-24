@@ -195,76 +195,180 @@ test('only committed tickets and completed race outcomes unlock achievements', a
 
 function pair(file) {
   const db = new DatabaseSync(file);
-  try { return staff(db).issue(); } finally { db.close(); }
+  try {
+    return staff(db).issue();
+  } finally {
+    db.close();
+  }
 }
 
-test('staff login is separate from members, single-use, rate limited and revocable', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'lastseat-staff-'));
-  const file = join(dir,'gate.sqlite');
-  const {send,book,signup,logs} = await open(t,file);
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+test('staff login is separate from members, single-use, rate limited and revocable', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lastseat-staff-'));
+  const file = join(dir, 'gate.sqlite');
+  const { send, book, signup, logs } = await open(t, file);
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const member = await signup();
   const token = scanToken((await book('')).ticket);
-  const admit = cookie=>send({token},cookie,'/api/check-in');
-  assert.equal((await admit('')).status,403);
-  assert.equal((await admit(member.cookie)).status,403);
-  assert.equal((await send({token},'','/api/verify')).status,'valid');
-  const login = code=>send({action:'login',code},'','/api/staff');
+  const admit = (cookie) => send({ token }, cookie, '/api/check-in');
+  assert.equal((await admit('')).status, 403);
+  assert.equal((await admit(member.cookie)).status, 403);
+  assert.equal((await send({ token }, '', '/api/verify')).status, 'valid');
+  const login = (code) => send({ action: 'login', code }, '', '/api/staff');
   const blocked = pair(file);
-  const wrong = blocked==='00000000'?'00000001':'00000000';
-  for(let i=0;i<5;i++) assert.equal((await login(wrong)).status,401);
-  assert.equal((await login(blocked)).status,401);
+  const wrong = blocked === '00000000' ? '00000001' : '00000000';
+  for (let i = 0; i < 5; i++) assert.equal((await login(wrong)).status, 401);
+  assert.equal((await login(blocked)).status, 401);
   const code = pair(file);
-  const {cookie,set} = await login(code);
-  assert.match(set,/HttpOnly/);
-  assert.equal((await login(code)).status,401);
-  assert.equal((await send({token},cookie,'/api/verify')).staff,true);
-  await send({action:'logout'},cookie,'/api/staff');
-  assert.equal((await admit(cookie)).status,403);
-  assert.equal((await send({token},'','/api/verify')).status,'valid');
+  const { cookie, set } = await login(code);
+  assert.match(set, /HttpOnly/);
+  assert.equal((await login(code)).status, 401);
+  assert.equal((await send({ token }, cookie, '/api/verify')).staff, true);
+  await send({ action: 'logout' }, cookie, '/api/staff');
+  assert.equal((await admit(cookie)).status, 403);
+  assert.equal((await send({ token }, '', '/api/verify')).status, 'valid');
   assert.ok(!logs.join('').includes(cookie.split('=')[1]));
   assert.ok(!logs.join('').includes(code));
 });
 
-test('only one gate can admit a guest and the used seat cannot be released, even after restart', async t => {
+test('only one gate can admit a guest and the used seat cannot be released, even after restart', async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'lastseat-entry-'));
-  const file = join(folder,'test.sqlite');
-  const app = await open(t,file);
-  const {ticket} = await app.book('');
+  const file = join(folder, 'test.sqlite');
+  const app = await open(t, file);
+  const { ticket } = await app.book('');
   const token = scanToken(ticket);
-  const {cookie} = await app.send({action:'login',code:pair(file)},'', '/api/staff');
-  const results = await Promise.all(Array.from({length:12},()=>app.send({token},cookie, '/api/check-in')));
-  assert.equal(results.filter(r=>r.status===200).length,1);
-  assert.equal(results.filter(r=>r.status===409).length,11);
-  const usedAt = results.find(r=>r.status===200).usedAt;
+  const { cookie } = await app.send({ action: 'login', code: pair(file) }, '', '/api/staff');
+  const results = await Promise.all(
+    Array.from({ length: 12 }, () => app.send({ token }, cookie, '/api/check-in')),
+  );
+  assert.equal(results.filter((r) => r.status === 200).length, 1);
+  assert.equal(results.filter((r) => r.status === 409).length, 11);
+  const usedAt = results.find((r) => r.status === 200).usedAt;
   assert.ok(usedAt);
   await app.close();
-  const {send,book} = await open(t,file);
-  t.after(()=>rmSync(folder, {recursive:true, force:true}));
-  const check = await send({token},'', '/api/verify');
-  assert.equal(check.status,'used');
-  assert.equal(check.usedAt,usedAt);
-  assert.equal((await send({token},cookie, '/api/check-in')).status,409);
-  assert.equal((await send({action:'cancel',member:null,code:ticket})).error,'ticket_used');
-  assert.equal((await book('')).status,409);
+  const { send, book } = await open(t, file);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const check = await send({ token }, '', '/api/verify');
+  assert.equal(check.status, 'used');
+  assert.equal(check.usedAt, usedAt);
+  assert.equal((await send({ token }, cookie, '/api/check-in')).status, 409);
+  assert.equal((await send({ action: 'cancel', member: null, code: ticket })).error, 'ticket_used');
+  assert.equal((await book('')).status, 409);
 });
 
-test('check-in and cancellation never both succeed and used member tickets remain in the wallet', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'lastseat-race-'));
-  const file = join(dir,'race.sqlite');
-  const {send,book,signup} = await open(t,file);
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const gate = await send({action:'login',code:pair(file)},'', '/api/staff');
-  const {cookie,account} = await signup();
-  const {ticket} = await book(cookie,{member:account.id});
-  const admit = code=>send({token:scanToken(code)},gate.cookie, '/api/check-in');
-  const cancel = code=>send({action:'cancel',member:account.id,code},cookie);
-  assert.equal((await admit(ticket)).status,200);
-  assert.equal((await cancel(ticket)).error,'ticket_used');
-  assert.ok((await send(null,cookie)).account.tickets[0].usedAt);
-  const other = await book(cookie,{member:account.id,seat:'D5'});
-  const results = await Promise.all([cancel(other.ticket),admit(other.ticket)]);
-  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
-  assert.equal((await admit(other.ticket)).status,409);
-  assert.equal((await admit('unknown')).status,409);
+test('check-in and cancellation never both succeed and used member tickets remain in the wallet', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lastseat-race-'));
+  const file = join(dir, 'race.sqlite');
+  const { send, book, signup } = await open(t, file);
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const gate = await send({ action: 'login', code: pair(file) }, '', '/api/staff');
+  const { cookie, account } = await signup();
+  const { ticket } = await book(cookie, { member: account.id });
+  const admit = (code) => send({ token: scanToken(code) }, gate.cookie, '/api/check-in');
+  const cancel = (code) => send({ action: 'cancel', member: account.id, code }, cookie);
+  assert.equal((await admit(ticket)).status, 200);
+  assert.equal((await cancel(ticket)).error, 'ticket_used');
+  assert.ok((await send(null, cookie)).account.tickets[0].usedAt);
+  const other = await book(cookie, { member: account.id, seat: 'D5' });
+  const results = await Promise.all([cancel(other.ticket), admit(other.ticket)]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await admit(other.ticket)).status, 409);
+  assert.equal((await admit('unknown')).status, 409);
+});
+import { calendar, showKey } from '../src/boxoffice.js';
+test('review holds are atomic across checkouts and races, release and timeout free the seat', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'lastseat-hold-'));
+  const file = join(dir, 'stock.sqlite');
+  const { book, send, logs } = await open(t, file);
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const hold = () => book('', { action: 'hold', selection: ['D5', 'D6'] });
+  const pair = await Promise.all([hold(), hold()]);
+  assert.deepEqual(pair.map((r) => r.status).sort(), [200, 409]);
+  const { token, remaining } = pair.find((r) => r.status === 200);
+  assert.ok(remaining > 299000 && remaining <= 300000);
+  const stock = await send(null, '', '/api/seats?screening=account-test');
+  assert.equal(stock.held.length, 2);
+  assert.ok(!JSON.stringify(stock).includes(token));
+  assert.equal((await book('')).status, 409);
+  const order = {
+    member: null,
+    action: 'checkout',
+    items: ['D5', 'D6'].map((seat) => ({ seat, fare: 'Standard' })),
+    extras: {},
+  };
+  assert.equal((await book('', order)).status, 409);
+  assert.equal((await book('', { ...order, hold: randomUUID() })).status, 409);
+  assert.equal(
+    (await book('', { ...order, hold: token, items: order.items.slice(1) })).status,
+    409,
+  );
+  assert.equal((await book('', { action: 'hold', release: token })).released, true);
+  const second = await hold();
+  const db = new DatabaseSync(file);
+  db.exec('UPDATE holds SET expires=0');
+  db.close();
+  assert.equal((await book('', { ...order, hold: second.token })).error, 'hold_expired');
+  const third = await hold();
+  assert.equal((await book('', { ...order, hold: third.token })).status, 201);
+  assert.ok(!logs.join('').includes(token));
+});
+test('VIP and Duo pricing are enforced by the server, remaining sofa tickets can be reissued', async (t) => {
+  const { book, send } = await open(t);
+  const order = (...seats) =>
+    book('', {
+      member: null,
+      action: 'checkout',
+      items: seats.map((seat) => ({ seat, fare: 'Standard' })),
+      extras: {},
+      total: 1,
+    });
+  assert.equal((await order('F3')).error, 'pair_required');
+  const sale = await order('F3', 'F4', 'E5');
+  assert.equal(sale.total, 830);
+  assert.deepEqual(
+    sale.tickets.map((r) => r.price),
+    [260, 260, 310],
+  );
+  assert.equal(
+    (await send({ action: 'cancel', member: null, code: sale.tickets[0].code })).status,
+    200,
+  );
+  assert.equal((await order('F3')).total, 260);
+});
+test('manager role is granted locally; pause respects holds and sales reports omit cancelled prices', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'lastseat-ops-'));
+  const file = join(folder, 'room.sqlite');
+  const { send, book, signup } = await open(t, file);
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const { account, cookie } = await signup();
+  const manage = (body = {}) => send(body, cookie, '/api/manager');
+  assert.equal((await manage()).status, 403);
+  const db = new DatabaseSync(file);
+  db.prepare('INSERT INTO managers VALUES(?)').run(account.id);
+  const date = calendar()[1],
+    screening = showKey(date, 0, '03');
+  const toggle = (paused) => manage({ date, screening, action: 'sales', paused });
+  const hold = await book('', { action: 'hold', screening, selection: ['D6'] });
+  assert.equal((await toggle(true)).error, 'active_holds');
+  await book('', { action: 'hold', screening, release: hold.token });
+  assert.ok((await toggle(true)).shows.find((r) => r.key === screening).paused);
+  assert.equal((await book('', { screening })).error, 'show_closed');
+  await toggle(false);
+  const sale = await book('', {
+    action: 'checkout',
+    screening,
+    items: [{ seat: 'D6', fare: 'Student' }],
+    extras: { Drink: 1 },
+    member: null,
+  });
+  const result = await manage();
+  assert.equal(result.daily.at(-1).revenue, 155);
+  assert.equal(result.films[2], 1);
+  assert.equal(result.heat.D6, 1);
+  await send({ action: 'cancel', member: null, code: sale.tickets[0].code });
+  const after = await manage();
+  assert.equal(after.daily.at(-1).revenue, 0);
+  assert.equal(after.cancelled, 1);
+  db.exec('DELETE FROM managers');
+  db.close();
+  assert.equal((await manage()).status, 403);
 });

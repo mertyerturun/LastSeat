@@ -8,7 +8,8 @@ RUN npm run build
 FROM node:24-alpine
 WORKDIR /app
 RUN mkdir /data && chown node:node /data
-COPY package.json ./
+COPY package*.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY src/ src/
 COPY --from=build /app/dist/ dist/
 ENV HOST=0.0.0.0 DB_FILE=/data/cinema.sqlite

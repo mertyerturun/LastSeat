@@ -1,3 +1,4 @@
+import { tracing } from './tracing.js';
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -5,8 +6,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { extname, join, sep } from 'node:path';
 import { telemetry } from './telemetry.js';
-import { fares, snacks, quote, maxTickets, available } from './boxoffice.js';
+import { fares, snacks, quote, maxTickets, available, priceFor, calendar } from './boxoffice.js';
 import { accounts, RequestError, validCode } from './accounts.js';
+import { house } from './house.js';
 import { staff } from './staff.js';
 
 // Only paths in the production bundle can be requested over HTTP.
@@ -82,13 +84,15 @@ export function application({
       screening TEXT NOT NULL, seat TEXT NOT NULL, ticket TEXT NOT NULL UNIQUE,
       PRIMARY KEY(screening,seat)
     ) STRICT;`);
-  const list = db.prepare('SELECT seat FROM tickets WHERE screening=? ORDER BY seat');
+
   const claim = db.prepare(
     'INSERT INTO tickets VALUES(?,?,?) ON CONFLICT(screening,seat) DO NOTHING',
   );
+  const traces = tracing(process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT);
   const signals = telemetry(loki, output);
   const club = accounts(db, blocked);
   const gate = staff(db);
+  const venue = house(db, seats, blocked);
   const newOrder = db.prepare('INSERT INTO orders VALUES (?,?,?)');
   const admit = db.prepare('INSERT INTO admissions VALUES (?,?,?,?)');
   function checkout(body, owner) {
@@ -122,18 +126,23 @@ export function application({
       issued = Date.now();
     db.exec('BEGIN IMMEDIATE');
     try {
+      venue.check(
+        screening,
+        items.map((t) => t.seat),
+        body.hold,
+      );
       newOrder.run(orderId, JSON.stringify(extras), total);
       const tickets = items.map(({ seat, fare }) => {
         const code = randomUUID();
         if (!claim.run(screening, seat, code).changes) throw new RequestError(409, 'seat_taken');
         club.issue(code, owner, 'Box office', issued, null);
-        admit.run(code, orderId, fare, fares[fare]);
+        admit.run(code, orderId, fare, priceFor(seat, fare));
         return {
           seat,
           screening,
           code,
           fare,
-          price: fares[fare],
+          price: priceFor(seat, fare),
           orderId,
           issued,
           buyer: 'Box office',
@@ -154,6 +163,7 @@ export function application({
     db.exec('BEGIN IMMEDIATE');
     try {
       mark('Lock');
+      venue.check(screening, [seat], undefined, true);
       const result = claim.run(screening, seat, ticket);
       mark(result.changes ? 'Insert' : 'Conflict');
       if (!result.changes) throw new RequestError(409, 'seat_taken');
@@ -180,6 +190,12 @@ export function application({
     let route = 'other',
       fields = {};
     const events = [];
+    const span =
+      req.method === 'POST' && req.url?.split('?')[0] === '/api/bookings'
+        ? traces?.request('POST /api/bookings', id)
+        : null;
+    const sql = (name, fn) => (span ? span.transaction(name, fn) : fn());
+    if (span) res.setHeader('X-Trace-Id', span.id);
     function mark(step) {
       events.push({ step, at: performance.now() });
     }
@@ -188,6 +204,8 @@ export function application({
     res.setHeader('X-Content-Type-Options', 'nosniff');
     function reply(status, event, data = {}) {
       const duration = (performance.now() - start) / 1000;
+      span?.finish(status, event);
+      if (span) fields.traceId = span.id;
       signals.observe(route, status, duration);
       const level = status >= 500 ? 'error' : status >= 400 ? 'warning' : 'info';
       if (route !== '/health' || status !== 200)
@@ -218,6 +236,20 @@ export function application({
       if (path === '/metrics' && req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' });
         return res.end(signals.render());
+      }
+      if (path === '/api/manager') {
+        route = path;
+        if (req.method !== 'POST') throw new RequestError(405, 'method_not_allowed');
+        const body = await payload(req);
+        return reply(200, 'management', venue.manage(club.member(req), body));
+      }
+      if (path === '/api/programme' && req.method === 'GET') {
+        route = path;
+        const date = url.searchParams.get('date'),
+          screen = url.searchParams.get('screen');
+        if (!calendar().includes(date) || !['01', '02', '03'].includes(screen))
+          throw new RequestError(400, 'invalid_show');
+        return reply(200, 'programme', { shows: venue.programme(date, screen) });
       }
       if (path === '/api/account') {
         route = path;
@@ -250,7 +282,8 @@ export function application({
         route = path;
         if (req.method !== 'POST') throw new RequestError(405, 'method_not_allowed');
         return reply(200, 'ticket_checked', {
-          ...club.verify((await payload(req))?.token), staff: gate.active(req)
+          ...club.verify((await payload(req))?.token),
+          staff: gate.active(req),
         });
       }
       if (!['/health', '/api/bookings', '/api/seats'].includes(path))
@@ -269,12 +302,20 @@ export function application({
         return reply(200, 'inventory', {
           screening,
           seats,
-          taken: [...blocked, ...list.all(screening).map((r) => r.seat)],
+          ...venue.stock(screening),
         });
       }
       const body = (await payload(req)) ?? {};
+      if (body.action === 'hold') {
+        if (!validShow(body.screening)) throw new RequestError(400, 'invalid_screening');
+        return reply(
+          200,
+          'hold_updated',
+          sql('hold', () => venue.hold(body)),
+        );
+      }
       if (body.action === 'checkout') {
-        const order = checkout(body, club.member(req));
+        const order = sql('checkout', () => checkout(body, club.member(req)));
         fields = { screening: body.screening, count: order.tickets.length };
         return reply(201, 'order_issued', order);
       }
@@ -294,7 +335,9 @@ export function application({
       if (!available(screening)) throw new RequestError(409, 'show_closed');
       if (simulateFailure && !drills) throw new RequestError(403, 'drill_disabled');
       if (blocked.includes(seat)) throw new RequestError(409, 'seat_taken');
-      const ticket = reserve(screening, seat, simulateFailure, mark, owner, race, client);
+      const ticket = sql('reserve', () =>
+        reserve(screening, seat, simulateFailure, mark, owner, race, client),
+      );
       return reply(201, 'ticket_issued', { screening, seat, client, ticket });
     } catch (e) {
       const status = e.status || (route === '/health' ? 503 : 500);
@@ -306,6 +349,7 @@ export function application({
   server.once('close', () => {
     db.close();
     signals.close();
+    void traces?.close();
   });
   return server;
 }

@@ -28,9 +28,16 @@ export function available(key, now = Date.now()) {
   if (!show) return !key.startsWith('cinema-20');
   return calendar(now).includes(show.date) && show.start > now;
 }
+// Each sofa spans two individually ticketed seats on one side of the aisle.
+const pairs = { F3: 'F4', F4: 'F3', F7: 'F8', F8: 'F7', F9: 'F10', F10: 'F9' };
+export const partner = (seat) => (Object.hasOwn(pairs, seat) ? pairs[seat] : null);
+export const category = (seat) =>
+  partner(seat) ? 'Duo' : seat.startsWith('E') ? 'VIP' : 'Classic';
+export const priceFor = (seat, fare) =>
+  fares[fare] + { Classic: 0, VIP: 90, Duo: 40 }[category(seat)];
 export function quote(items, extras) {
   return (
-    items.reduce((sum, item) => sum + fares[item.fare], 0) +
+    items.reduce((sum, item) => sum + priceFor(item.seat, item.fare), 0) +
     Object.keys(snacks).reduce((sum, key) => sum + snacks[key] * (extras[key] ?? 0), 0)
   );
 }

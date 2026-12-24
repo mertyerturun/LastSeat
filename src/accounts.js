@@ -79,7 +79,8 @@ export function accounts(db, blocked) {
   };
   function data(id) {
     if (!id) return null;
-    return { ...profile.get(id), blocked, tickets: collection.all(id) };
+    return { ...profile.get(id), blocked, tickets: collection.all(id),
+      manager: !!db.prepare('SELECT 1 FROM managers WHERE member=?').get(id) };
   }
   function rotate(req, res, id) {
     const prior = tokenOf(req);
