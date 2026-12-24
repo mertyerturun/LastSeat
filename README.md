@@ -46,6 +46,8 @@ After CI passes, a maintainer can run [Publish image to GHCR](https://github.com
 
 ## Deployment experiment
 
+The default mode serves the cinema interface and ten HTTP paths for the API and operations. For the four-route experiment alone, set `CORE_ONLY=1` in a local `.env` and run `docker compose up --build -d --wait`. The root page and six extension paths return 404. Run `npm ci` and `npm run verify` with Node 24 to test the API and telemetry. Remove the setting and run `docker compose up -d --wait` to restore the interface.
+
 The core experiment uses four routes. Read availability with `/api/seats`, compete for the same seat with `/api/bookings`, check database readiness with `/health` and observe counters with `/metrics`. Accounts, ticket verification and staff entry extend that experiment. The optional phone scanner runs separately on the host.
 
 [Docker Compose](docker-compose.yml) starts the application and its monitoring services. [GitHub Actions](.github/workflows/ci.yml) builds and tests the code, packages the image, starts a temporary stack, then verifies actual traffic in Prometheus, Grafana, Loki and Jaeger before cleanup. The public repository contains no hosted cinema or live ticket data.
@@ -184,16 +186,25 @@ ON CONFLICT(screening, seat) DO NOTHING
 
 The primary key covers the screening and seat. A successful insert commits and returns 201. Zero changed rows mean 409. With drills enabled, an intentional failure after insertion rolls the transaction back and returns 503. A subsequent buyer can take that seat. SQLite serializes writes. The application uses synchronous database calls and targets one small host. The concurrency test uses two connections in one Node process. It does not measure distributed throughput.
 
+#### Core HTTP experiment
+
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | [`/health`](http://127.0.0.1:8080/health) | Reads from the ticket table and reports readiness. |
 | GET | [`/api/seats?screening=demo`](http://127.0.0.1:8080/api/seats?screening=demo) | Returns 60 seat codes and the occupied subset, including 19 preset seats. |
-| GET / POST | `/api/account` | GET returns the current profile or a null account. JSON actions include register, login, edit, import, cancel and logout. See [account handlers](src/accounts.js). |
 | POST | `/api/bookings` | Accepts JSON such as `{"screening":"demo","seat":"D6","client":"A"}`. Clients can be A, B or P01–P20. Add `"simulateFailure":true` to try the rollback on a free seat. |
+| GET | [`/metrics`](http://127.0.0.1:8080/metrics) | Exposes HTTP counters, a booking latency histogram and a dropped-log counter. |
+
+#### Cinema extensions (default mode)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/programme?date=YYYY-MM-DD&screen=01` | Shows times, available seats, holds and sales status for today or the next six Istanbul dates and screen 01, 02 or 03. |
+| POST | `/api/manager` | Requires a manager session. Send `{}` for statistics or supply `action` set to `sales`, `date`, `screening` and boolean `paused` to control sales. Active holds prevent pausing. |
+| GET / POST | `/api/account` | GET returns the current profile or a null account. JSON actions include register, login, edit, import, cancel and logout. See [account handlers](src/accounts.js). |
 | POST | `/api/verify` | Checks a QR token without changing the ticket. |
 | GET / POST | `/api/staff` | Checks the operator session or signs an operator in or out. |
 | POST | `/api/check-in` | Confirms one admission with an active operator session. |
-| GET | [`/metrics`](http://127.0.0.1:8080/metrics) | Exposes HTTP counters, a booking latency histogram and a dropped-log counter. |
 
 ## Read the dashboard
 
@@ -209,10 +220,18 @@ This LogQL query matches the [dashboard](ops/boards/lastseat.json) filters when 
 {app="lastseat"} |= "payment_drill" | json | level="error"
 ```
 
+## Demonstrate a real Grafana alert
+
+Use a disposable Compose project with unused ports. Open [Target availability](http://127.0.0.1:3000/d/lastseat-health/target-availability) on your Grafana port. Wait for UP and Normal. Stop only the app in that project with `docker compose stop app`. Leave Prometheus and Grafana running. A failed scrape changes `up{job="lastseat"}` to zero. The rule evaluates every 10 seconds and must remain true for 30 seconds before firing. Restart with `docker compose start app` and wait for UP and Normal.
+
+[Firing during the outage](docs/alert-firing.png) · [Normal after restart](docs/alert-recovery.png)
+
+This rule monitors reachability of the metrics endpoint. A database failure can affect `/health` independently. No external notification is configured.
+
 ## Operations
 
 - Check `docker compose ps`, [Prometheus targets](http://127.0.0.1:9090/targets) and [Loki readiness](http://127.0.0.1:3100/ready) if data is missing. Allow Loki to become ready before sending traffic.
-- Default ports are 8080, 3000, 9090, 3100 and 16686. A parallel local stack can use `APP_PORT=8181`, `GRAFANA_PORT=3011`, `PROM_PORT=9111` and `LOKI_PORT=3111` on separate lines in `.env`. Jaeger still uses 16686.
+- Default ports are 8080, 3000, 9090, 3100 and 16686. A parallel local stack can use `APP_PORT=8181`, `GRAFANA_PORT=3011`, `PROM_PORT=9111`, `LOKI_PORT=3111`, `JAEGER_PORT=16711` and `COMPOSE_PROJECT_NAME=lastseat-second` on separate lines in a separate checkout’s `.env`. Open Jaeger at http://127.0.0.1:16711 for this stack. Internal ports stay unchanged.
 - Run `docker compose down` to stop. The named ticket volume survives. Use a fresh screening for a new demo. Historical telemetry is disposable.
 - For a local presentation, **How it works** accepts a name stored in the current browser tab. It stays out of API data and logs.
 

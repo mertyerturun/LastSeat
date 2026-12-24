@@ -76,6 +76,7 @@ export function application({
   loki = '',
   output = console.log,
   drills = false,
+  coreOnly = false,
 } = {}) {
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA busy_timeout=3000;
@@ -222,6 +223,8 @@ export function application({
     try {
       const url = new URL(req.url, 'http://localhost');
       const path = url.pathname;
+      if (coreOnly && !['/health', '/metrics', '/api/seats', '/api/bookings'].includes(path))
+        throw new RequestError(404, 'not_found');
       if (req.method === 'GET' && assets.has(path)) {
         const { type, data } = assets.get(path);
         if (path.startsWith('/assets/'))
@@ -357,6 +360,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const server = application({
     file: process.env.DB_FILE || 'cinema.sqlite',
     loki: process.env.LOKI_URL,
+    coreOnly: process.env.CORE_ONLY === '1',
     drills: process.env.DRILLS === '1',
   });
   server.listen(8080, process.env.HOST || '127.0.0.1', () =>

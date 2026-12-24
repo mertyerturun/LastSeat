@@ -30,6 +30,17 @@ async function setup(t, options = {}) {
     });
   return { get, book, logs };
 }
+test('core mode exposes only the four deployment experiment routes', async (t) => {
+  const { get, book } = await setup(t, { coreOnly: true });
+  for (const path of ['/health', '/metrics', '/api/seats?screening=demo'])
+    assert.equal((await get(path)).status, 200);
+  assert.equal((await book()).status, 201);
+  assert.equal((await book()).status, 409);
+  for (const path of ['/', '/api/programme', '/api/account', '/api/verify', '/api/staff', '/api/check-in', '/api/manager']) {
+    assert.equal((await get(path)).status, 404);
+    assert.equal((await get(path, { method: 'POST' })).status, 404);
+  }
+});
 test('health and static frontend', async (t) => {
   const { get } = await setup(t);
   assert.equal((await (await get('/health')).json()).status, 'ok');

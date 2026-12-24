@@ -7,6 +7,7 @@ const ports = {
   3000: process.env.GRAFANA_PORT,
   9090: process.env.PROM_PORT,
   3100: process.env.LOKI_PORT,
+  16686: process.env.JAEGER_PORT,
 };
 const local = (port, path) => 'http://127.0.0.1:' + (ports[port] || port) + path;
 const read = async (port, path, opts = {}) => {
@@ -35,6 +36,17 @@ await until('app and database', async () => (await read(8080, '/health')).status
 await until(
   'Grafana dashboard',
   async () => (await read(3000, '/api/dashboards/uid/lastseat')).dashboard.panels.length >= 7,
+);
+await until(
+  'Grafana availability dashboard and alert rule',
+  async () => {
+    const board = await read(3000, '/api/dashboards/uid/lastseat-health');
+    const rules = await read(3000, '/api/prometheus/grafana/api/v1/rules');
+    return board.dashboard.panels.some((panel) => panel.type === 'alertlist') &&
+      rules.data.groups.some((group) => group.rules.some((rule) =>
+        rule.name === 'Booking API is unreachable' && rule.health === 'ok' && rule.state === 'inactive'
+      ));
+  },
 );
 await until(
   'Loki ready',
