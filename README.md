@@ -38,7 +38,11 @@ The panel refreshes every five seconds. Sales and the heat map cover seven days 
 
 Open [Jaeger](http://127.0.0.1:16686/), select service `lastseat` and search for `POST /api/bookings`. The `X-Trace-Id` response header identifies the request. Expand its SQLite span to see database timing. Grafana evaluates the [booking availability alert](ops/provisioning/alerting/availability.yml) every ten seconds with a 30-second pending period. No external contact point is configured.
 
-Run `npm run load` against Compose to create a local `performance.md` with p50, p95, p99 and throughput. CI writes the same report to the job summary. The separate [GHCR workflow](.github/workflows/publish.yml) runs only on manual dispatch. Once installed on the default branch, it tests, builds and publishes an image tagged with the commit SHA using the workflow token.
+Run `npm run load` against Compose to create a local `performance.md` with p50, p95, p99 and throughput. CI writes the same report to the job summary.
+
+### Publish and verify the container
+
+After CI passes, a maintainer can run [Publish image to GHCR](https://github.com/mertyerturun/LastSeat/actions/workflows/publish.yml) manually on `main`. The [workflow](.github/workflows/publish.yml) tests the code and pushes `ghcr.io/mertyerturun/lastseat:<full-commit-sha>` using the workflow token. It pulls the image, checks its revision label, runs it by digest and verifies that `GET /health` returns `status: ok`. The job summary records the tag and digest. Package visibility is independent of repository visibility.
 
 ## Deployment experiment
 

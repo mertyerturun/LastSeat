@@ -9,17 +9,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm ci && npm test
-      - name: Build and push a commit-specific tag
+          package-manager-cache: false
+      - name: Install dependencies and test LastSeat
+        run: npm ci && npm test
+      - name: Build the image for this commit
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$image" .
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Publish to GitHub Container Registry
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
-          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$image" .
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$image"
-          echo "Published $image" >> "$GITHUB_STEP_SUMMARY"
+          docker push "$IMAGE"
+      - name: Pull the published image and check its health
+        run: |
+          docker pull "$IMAGE"
+          ref=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
+          revision=$(docker image inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+          test "$revision" = "$GITHUB_SHA"
+          cid=$(docker run -d -p 127.0.0.1:8080:8080 "$ref")
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          curl -fsS --retry 6 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/health | jq -e '.status == "ok"'
+          printf '### Verified LastSeat image\n\nTag `%s`\n\nDigest `%s`\n\nGET /health passed.\n' "$IMAGE" "$ref" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sign out of GHCR
+        if: always()
+        run: docker logout ghcr.io
