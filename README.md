@@ -10,15 +10,45 @@ LastSeat is an interactive cinema booking lab. Look around a 3D theater, pick a 
 
 [Visual identity](docs/identity.md) · [Desktop](docs/desktop.png) · [Mobile](docs/mobile.png) · [Race result](docs/race.png) · [Dashboard](docs/grafana.png) · [Architecture](docs/architecture.svg)
 
+## Cinema Plus
+
+The first visit plays a short, skippable logo animation. Escape or Tab dismisses it. Reduced motion and direct screening links bypass it. Switch between Turkish and English before choosing seats, as changing the language reloads the page. The footer replays the intro.
+
+[Seat selection](docs/plus-seats.png) · [Manager dashboard](docs/plus-manager.png)
+
+### Try a booking
+
+1. Select an upcoming screening. Compare occupancy with the suggested alternative. Choose F3 to add F4 on the same sofa, then add E5. At the standard fare, two Duo tickets at ₺260 and one VIP at ₺310 cost **₺830** before extras. Classic seats carry no surcharge. Duo adds ₺40 per person and VIP adds ₺90.
+2. Open the order review. The server reserves the entire selection for five minutes or until showtime, whichever comes first. Open the same screening in another browser to see the held seats. Editing releases the hold. If a browser disappears, the deadline frees the seats.
+3. Confirm, then open Cinema Club. Each ticket earns one point per full ₺10 of its fare, excluding concessions. Cancellations remove those points. Bronze, Silver, Gold and Platinum start at 0, 50, 125 and 250 points. Choose a card finish on this browser. Only scanned and admitted screenings count toward the annual collection, once per screening.
+
+### Run the box office
+
+Register a member, then run the following command on the Compose host with the registered username in place of `demo_user`. Windows users with PowerShell 7 can also open [Yonetici.cmd](Yonetici.cmd).
+
+```sh
+npm run manager -- demo_user grant
+```
+
+Reload the signed-in page and open **Manager** or `/#manager`. Managers and gate staff have separate permissions. No account gets manager access by default. Remove access with `npm run manager -- demo_user revoke`.
+
+The panel refreshes every five seconds. Sales and the heat map cover seven days by issue date in Istanbul. Ticket revenue excludes cancelled tickets, private screenings, race simulations and concessions. Entries and cancellations are daily counts. The date selector controls the programme. A manager can pause and resume sales for upcoming screenings. Active holds block a pause.
+
+### Follow a request
+
+Open [Jaeger](http://127.0.0.1:16686/), select service `lastseat` and search for `POST /api/bookings`. The `X-Trace-Id` response header identifies the request. Expand its SQLite span to see database timing. Grafana evaluates the [booking availability alert](ops/provisioning/alerting/availability.yml) every ten seconds with a 30-second pending period. No external contact point is configured.
+
+Run `npm run load` against Compose to create a local `performance.md` with p50, p95, p99 and throughput. CI writes the same report to the job summary. The separate [GHCR workflow](.github/workflows/publish.yml) runs only on manual dispatch. Once installed on the default branch, it tests, builds and publishes an image tagged with the commit SHA using the workflow token.
+
 ## Deployment experiment
 
 The core experiment uses four routes. Read availability with `/api/seats`, compete for the same seat with `/api/bookings`, check database readiness with `/health` and observe counters with `/metrics`. Accounts, ticket verification and staff entry extend that experiment. The optional phone scanner runs separately on the host.
 
-[Docker Compose](docker-compose.yml) starts the application and its monitoring services. [GitHub Actions](.github/workflows/ci.yml) builds and tests the code, packages the image, starts a temporary stack, then verifies actual traffic in Prometheus, Grafana and Loki before cleanup. The public repository contains no hosted cinema or live ticket data.
+[Docker Compose](docker-compose.yml) starts the application and its monitoring services. [GitHub Actions](.github/workflows/ci.yml) builds and tests the code, packages the image, starts a temporary stack, then verifies actual traffic in Prometheus, Grafana, Loki and Jaeger before cleanup. The public repository contains no hosted cinema or live ticket data.
 
 ## Run locally
 
-Start Docker with Linux containers and Compose v2 or newer. From the directory containing `docker-compose.yml`, run the following command. The first run downloads four images.
+Start Docker with Linux containers and Compose v2 or newer. From the directory containing `docker-compose.yml`, run the following command. The first run downloads the container images.
 
 ```sh
 docker compose up --build -d --wait
@@ -27,7 +57,7 @@ docker compose up --build -d --wait
 1. Open [LastSeat](http://127.0.0.1:8080/), click **Get tickets**, open **Race lab** and run a duel for any available seat. Expand a response to copy its ID and inspect the round-trip time. Guests can open **My tickets** to see up to 50 wins in the current tab.
 2. Open the [Grafana dashboard](http://127.0.0.1:3000/d/lastseat/lastseat). Allow at least two 5-second scrapes for rates. Loki may need another minute on first start.
 3. Choose **warning** under Level. Paste the 409 request ID into Search and press Enter. Clear Search before looking for another event.
-4. Open **Share screening** in a second tab using the copied URL. Tabs on the same browser origin use BroadcastChannel to trigger a fresh inventory read after a sale. Other browsers need a reload. **New screening** creates a separate inventory.
+4. Open **Share screening** in a second tab using the copied URL. Tabs on the same browser origin use BroadcastChannel to trigger a fresh inventory read after a sale. Visible seat maps also poll every six seconds. **New screening** creates a separate inventory.
 
 The stack binds to loopback. Grafana permits local viewers without a login and the simulation can deliberately reject a payment. Keep this setup local. Cinema Club accounts are local. Films and payments are fictional.
 
@@ -35,7 +65,7 @@ The stack binds to loopback. Grafana permits local viewers without a login and t
 
 ![Choosing showtimes and seats](docs/buy.png)
 
-Each film offers four screenings per day over seven days in Istanbul time. The same date, film and slot share inventory across browsers. Older private links continue to use their original inventory. Refresh the map for changes outside your browser. The server checks availability again at checkout.
+Each film offers four screenings per day over seven days in Istanbul time. The same date, film and slot share inventory across browsers. Older private links continue to use their original inventory. Visible seat maps refresh automatically while you are choosing seats. The server checks availability again at checkout.
 
 Pick up to eight seats. **Sit together** ranks continuous groups of two to five seats using the selected viewing preference and excludes groups that cross the aisle. Choose a fare per seat and optional concessions for the order. [Review the total](docs/review.png) and confirm to issue [one ticket per seat](docs/orders.png). All prices are fictional. No card details or payment are required.
 
@@ -130,12 +160,12 @@ npm run traffic -- 12
 | --- | --- |
 | `npm run build` | Stages the Spline WASM files, checks TypeScript, builds the React bundle and checks Node scripts. |
 | `npm test` | Builds the app, starts isolated HTTP servers and checks validation, contention, persistence, rollback, metrics, account isolation, migration and achievement rules. |
-| `npm run verify` | Requires Compose. Checks all four services, submits 20 competing requests, exercises rollback, then checks the Prometheus counter and two specific Loki records. |
+| `npm run verify` | Requires Compose. Checks all five services, submits 20 competing requests, exercises rollback, then checks the Prometheus counter, two specific Loki records and a Jaeger trace with its SQLite span. |
 | `npm run traffic -- 12` | Creates 12 fresh screenings. Each round produces two 201s, a 409, a 400 and an intentional 503. |
 
 The [workflow](.github/workflows/ci.yml) repeats these validation, test and packaging steps on pushes and pull requests. It deploys to the temporary CI runner, runs the integration checks and tears the stack down. No credentials or registry are required.
 
-For an app-only session, stop Compose and use `npm start`. The app writes `cinema.sqlite` in the current directory. Grafana, Loki and payment drills are absent in this mode.
+For an app-only session, stop Compose and use `npm start`. The app writes `cinema.sqlite` in the current directory. Grafana, Prometheus, Loki, Jaeger and payment drills are absent in this mode.
 
 ## Why only one buyer wins
 
@@ -178,13 +208,13 @@ This LogQL query matches the [dashboard](ops/boards/lastseat.json) filters when 
 ## Operations
 
 - Check `docker compose ps`, [Prometheus targets](http://127.0.0.1:9090/targets) and [Loki readiness](http://127.0.0.1:3100/ready) if data is missing. Allow Loki to become ready before sending traffic.
-- Ports 8080, 3000, 9090 and 3100 must be free. If a port is occupied, stop the conflicting local service or change the host mapping and matching test URLs.
+- Default ports are 8080, 3000, 9090, 3100 and 16686. A parallel local stack can use `APP_PORT=8181`, `GRAFANA_PORT=3011`, `PROM_PORT=9111` and `LOKI_PORT=3111` on separate lines in `.env`. Jaeger still uses 16686.
 - Run `docker compose down` to stop. The named ticket volume survives. Use a fresh screening for a new demo. Historical telemetry is disposable.
 - For a local presentation, **How it works** accepts a name stored in the current browser tab. It stays out of API data and logs.
 
 ## Frontend development
 
-With Compose running, use `npm ci` and `npm run dev`. Vite forwards the API, health and metrics routes to port 8080. The production server serves only the files in dist. Rebuild the app container after changing UI code.
+With Compose running, use `npm ci` and `npm run dev`. Vite forwards the API, health and metrics routes to the app port (8080 by default). The production server serves only the files in dist. Rebuild the app container after changing UI code.
 
 The project uses React, TypeScript and Tailwind CSS 4 with the Vite plugin. [components.json](components.json) configures shadcn CLI paths. Reusable primitives live in [components/ui](components/ui), including Card, Spotlight and the lazy SplineScene wrapper. Styles are in [styles/globals.css](styles/globals.css). The alias `@/` points to the repository root. To add an optional UI primitive, run `npx shadcn@latest add separator` from that root. The existing components need no CLI setup.
 
